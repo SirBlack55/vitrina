@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Vitrina · Mis colecciones</title>
-<meta name="claude:search" content="Una app para guardar colecciones de objetos con foto, como latas o juguetes. Creas colecciones, añades cada objeto con una foto de la cámara o la galería, su nombre y notas, y los ves en una cuadrícula. Marca lo que tienes y lo que te falta. Funciona sin conexión y guarda todo en el dispositivo.">
-<meta name="theme-color" content="#e43a34">
+<meta name="claude:search" content="Una app oscura para guardar colecciones de objetos con foto, como latas o juguetes. Creas colecciones, añades cada objeto con una foto de la cámara o la galería, año, país, tamaño, estado y precio, y los ves en una cuadrícula. Marca lo que tienes, lo que te falta y lo repetido, con barra de progreso. Funciona sin conexión y guarda todo en el dispositivo.">
+<meta name="theme-color" content="#0F1013">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -14,131 +14,157 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
 <style>
-:root{color-scheme:dark;--red:#e43a34;--yel:#ffc93c;--blu:#5aa9ff;--bg:#111113;--ink:#f4f2ef;--soft:#1d1d21;--line:#2f2f35;--mute:#a19e98;--card:#19191c}
+:root{color-scheme:dark;--bg:#0F1013;--card:#1E1F25;--card2:#26282E;--line:#363841;--track:#2A2C33;--dash:#4E515B;--ink:#F2F1EC;--soft:#D0D2D8;--mute:#A3A6AE;--blue:#6F87FF;--blue2:#8CA0FF;--yel:#F2B12E;--bad:#FF8A80;--sa-t:env(safe-area-inset-top);--sa-b:env(safe-area-inset-bottom)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html{background:var(--red)}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;min-height:100vh;min-height:100dvh}
-button,input,textarea{font:inherit;color:inherit}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;min-height:100vh;min-height:100dvh}
+button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer}
-:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+input::placeholder,textarea::placeholder{color:#7C7F88}
+:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
 img{display:block}
+h1,h2,h3,.num{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-weight:700;letter-spacing:-.01em}
 .hide{display:none!important}
 
-header{position:sticky;top:0;z-index:10;background:var(--red);color:#fff;padding:calc(env(safe-area-inset-top) + 6px) max(12px,env(safe-area-inset-right)) 6px max(12px,env(safe-area-inset-left));display:flex;align-items:center;gap:6px;min-height:56px}
-header h1{flex:1;margin:0;font-size:20px;font-weight:900;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ib{width:44px;height:44px;border:0;border-radius:12px;background:transparent;color:inherit;display:grid;place-items:center;flex:none}
-.ib:active{background:rgba(255,255,255,.18)}
-.ib svg{width:24px;height:24px}
+main{max-width:980px;margin:0 auto;padding:calc(var(--sa-t) + 14px) max(20px,env(safe-area-inset-right)) calc(120px + var(--sa-b)) max(20px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:16px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
+.top h1{margin:0;font-size:32px;line-height:1.1}
+.circ{width:44px;height:44px;border-radius:22px;border:0;background:var(--card);display:grid;place-items:center;flex:none;color:var(--ink)}
+.circ svg{width:22px;height:22px}
+.circ:active{background:var(--card2)}
 
-main{max-width:1240px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right)) calc(110px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.search{display:flex;align-items:center;gap:10px;height:48px;padding:0 16px;background:var(--card);border-radius:14px;color:var(--mute)}
+.search svg{width:20px;height:20px;flex:none}
+.search input{border:0;background:transparent;flex:1;outline:none;font-size:16px;color:var(--ink);height:100%}
 
-.hero{background:var(--red);color:#fff;margin:0 calc(-1 * max(16px,env(safe-area-inset-left)));padding:8px max(16px,env(safe-area-inset-left)) 28px;position:relative}
-.hero h2{margin:0;font-size:clamp(34px,9vw,52px);line-height:1.02;font-weight:900;letter-spacing:-.02em}
-.hero p{margin:8px 0 0;font-size:17px;opacity:.92}
-.hero b{color:var(--yel)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stats div{background:var(--card);border-radius:14px;padding:12px}
+.stats div:first-child{background:var(--ink);color:var(--bg)}
+.stats b{display:block;font-family:"Space Grotesk",sans-serif;font-size:24px;line-height:1.2}
+.stats span{font-size:12px;color:var(--mute)}
+.stats div:first-child span{color:#4A4D56}
+.label{margin:6px 0 0;font-size:14px;font-weight:600;color:var(--mute)}
 
-.grid-c{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));gap:14px;margin-top:-14px;position:relative}
-.ccard{border:0;padding:0;text-align:start;background:var(--card);border-radius:18px;overflow:hidden;box-shadow:0 1px 0 var(--line),0 6px 20px rgba(0,0,0,.08);display:flex;flex-direction:column}
-.cover{aspect-ratio:1;display:grid;grid-template-columns:1fr 1fr;gap:2px;background:var(--soft)}
-.cover img{width:100%;height:100%;object-fit:cover}
-.cover.one{grid-template-columns:1fr}
-.cover .ph{display:grid;place-items:center;color:var(--mute);font-size:13px;grid-column:1/-1;padding:12px;text-align:center}
-.ccard .meta{padding:10px 12px 12px;border-top:6px solid var(--c,var(--red))}
-.ccard strong{display:block;font-size:17px;font-weight:800;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ccard small{color:var(--mute);font-size:14px}
-.newc{border:2px dashed var(--line);background:transparent;border-radius:18px;min-height:180px;display:grid;place-items:center;color:var(--mute);font-weight:700;font-size:16px;padding:16px}
-.newc span{display:block;font-size:40px;line-height:1;color:var(--red)}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
+.ccard{display:block;text-align:start;border:0;padding:0;background:var(--card);border-radius:20px;overflow:hidden;color:var(--ink)}
+.banner{height:120px;background:var(--c);display:flex;align-items:center;justify-content:center;gap:8px;padding:14px}
+.banner img{width:72px;height:88px;object-fit:cover;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.banner img:nth-child(even){transform:translateY(6px)}
+.banner .ph{width:56px;height:56px;border-radius:16px;background:rgba(0,0,0,.18);display:grid;place-items:center;color:rgba(255,255,255,.85)}
+.banner .ph svg{width:28px;height:28px}
+.cbody{padding:14px 16px 16px;display:flex;flex-direction:column;gap:8px}
+.crow{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.crow h3{margin:0;font-size:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crow span{font-size:14px;color:var(--mute);flex:none}
+.sub{font-size:13px;color:var(--mute)}
+.prog{height:8px;background:var(--track);border-radius:4px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--blue);border-radius:4px}
+.dashbtn{height:56px;border-radius:16px;border:2px dashed var(--dash);background:transparent;font-size:15px;font-weight:600;color:var(--soft);display:flex;align-items:center;justify-content:center;gap:8px}
+.dashbtn svg{width:18px;height:18px}
 
-.chead{background:var(--c,var(--red));color:#fff;margin:0 calc(-1 * max(16px,env(safe-area-inset-left)));padding:4px max(16px,env(safe-area-inset-left)) 18px}
-.chead h2{margin:0;font-size:clamp(30px,8vw,48px);line-height:1.05;font-weight:900;letter-spacing:-.02em;overflow-wrap:anywhere}
-.chead p{margin:6px 0 0;opacity:.92}
-.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:14px 0 6px}
-.chip{border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:0 16px;height:40px;font-weight:600;font-size:15px}
-.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.search{flex:1 1 100%;height:44px;border:1.5px solid var(--line);border-radius:12px;padding:0 14px;background:var(--card);font-size:16px}
+.chead h1{margin:0;font-size:28px;line-height:1.15;overflow-wrap:anywhere}
+.chead .sub{margin-top:6px;font-size:14px}
+.pills{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:0 20px}
+.pills::-webkit-scrollbar{display:none}
+.pill{height:38px;padding:0 14px;white-space:nowrap;border-radius:19px;font-size:14px;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--soft);flex:none}
+.pill[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 
-.grid-i{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(30%,140px),1fr));gap:10px;margin-top:8px}
-.icard{border:0;padding:0;background:none;text-align:start;display:flex;flex-direction:column;gap:5px}
-.icard .sq{aspect-ratio:1;border-radius:14px;overflow:hidden;background:var(--soft);position:relative}
-.icard .sq img{width:100%;height:100%;object-fit:cover}
-.icard .sq .np{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:12px}
-.icard.miss .sq img{filter:grayscale(1) opacity(.45)}
-.icard .tag.dup{background:var(--blu)}
-.icard .tag{position:absolute;left:6px;top:6px;background:var(--yel);color:#16161a;font-size:12px;font-weight:800;padding:2px 7px;border-radius:6px}
-.icard span.n{font-size:14px;font-weight:600;line-height:1.2;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(30%,120px),1fr));gap:10px}
+.icard{display:flex;flex-direction:column;gap:4px;padding:6px 6px 10px;border-radius:16px;border:2px solid var(--card);background:var(--card);text-align:center;color:var(--ink)}
+.icard .ph{aspect-ratio:1;border-radius:11px;overflow:hidden;background:var(--card2);position:relative;display:grid;place-items:center;color:var(--mute)}
+.icard .ph img{width:100%;height:100%;object-fit:cover}
+.icard .ph svg{width:26px;height:26px}
+.icard .n{font-size:12px;font-weight:600;line-height:1.25;margin-top:2px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.icard .s{font-size:11px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.icard.miss{border-style:dashed;border-color:var(--dash);background:transparent}
+.icard.miss .ph{background:transparent}
+.icard.miss .ph img{opacity:.3}
+.badge{position:absolute;top:5px;right:5px;background:var(--yel);color:#17181C;font-size:11px;font-weight:700;padding:2px 6px;border-radius:8px}
+.cname{font-size:11px;color:var(--blue2)}
 
-.empty{text-align:center;padding:40px 16px;color:var(--mute)}
-.empty h3{color:var(--ink);font-size:22px;margin:0 0 6px}
-.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:16px}
+.fab{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:calc(24px + var(--sa-b));z-index:9;height:60px;min-width:60px;padding:0 22px 0 18px;border-radius:30px;border:0;background:var(--ink);color:var(--bg);display:flex;align-items:center;justify-content:center;gap:10px;font-size:16px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.fab.round{padding:0;width:60px}
+.fab svg{width:24px;height:24px}
 
-.btn{height:48px;border:0;border-radius:14px;padding:0 18px;font-weight:800;font-size:16px;background:var(--soft);display:inline-flex;align-items:center;justify-content:center;gap:8px}
-.btn.pri{background:var(--red);color:#fff}
-.btn.yel{background:var(--yel);color:#16161a}
-.btn.dan{background:transparent;color:var(--red);border:1.5px solid var(--red)}
+.empty{text-align:center;padding:36px 16px;border:2px dashed var(--dash);border-radius:20px;color:var(--soft);display:grid;gap:14px;justify-items:center}
+.empty svg{width:40px;height:40px;color:var(--mute)}
+.empty h3{margin:0;font-size:20px;color:var(--ink)}
+.empty p{margin:0;color:var(--mute);font-size:15px}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+
+.btn{height:46px;padding:0 18px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-size:15px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;color:var(--ink)}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.dan{color:var(--bad)}
 .btn svg{width:20px;height:20px}
 
-.fab{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));z-index:9;height:60px;padding:0 22px 0 18px;border-radius:30px;border:0;background:var(--yel);color:#16161a;font-weight:900;font-size:17px;display:flex;align-items:center;gap:8px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
-.fab svg{width:26px;height:26px}
+/* ficha */
+.hero{margin:calc(-1 * (var(--sa-t) + 14px)) -20px 0;height:min(62vh,420px);background:var(--card);position:relative;display:grid;place-items:center;overflow:hidden}
+.hero .bg{position:absolute;inset:-20px;background-size:cover;background-position:center;filter:blur(24px) brightness(.45)}
+.hero img.main{position:relative;max-width:100%;max-height:100%;object-fit:contain}
+.hero .bar{position:absolute;top:calc(var(--sa-t) + 14px);left:20px;right:20px;display:flex;justify-content:space-between;z-index:2}
+.hero .none{color:var(--mute);display:grid;gap:8px;justify-items:center}
+.hero .none svg{width:44px;height:44px}
+.seg{display:flex;gap:8px}
+.seg button{flex:1;height:44px;border-radius:12px;font-size:14px;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--soft);padding:0 6px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.list{background:var(--card);border-radius:16px;padding:4px 16px}
+.list div{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--track);font-size:15px}
+.list div:last-child{border:0}
+.list span:first-child{color:var(--mute)}
+.list span:last-child{font-weight:600;text-align:end;overflow-wrap:anywhere}
+.notes{background:var(--card);border-radius:16px;padding:14px 16px;font-size:15px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.notes small{display:block;font-size:13px;color:var(--mute);margin-bottom:6px}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:9;padding:14px max(20px,env(safe-area-inset-right)) calc(14px + var(--sa-b)) max(20px,env(safe-area-inset-left));background:var(--bg);border-top:1px solid var(--card2)}
+.dock>div{max-width:940px;margin:0 auto;display:flex;gap:10px}
+.dock .btn{height:52px;border-radius:16px;font-size:16px}
+.dock .btn.pri{flex:1}
+.dock .sq{width:52px;padding:0}
 
-.detail{padding-top:16px;display:grid;gap:18px}
-@media(min-width:800px){.detail{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:start}}
-.detail .big{border-radius:20px;overflow:hidden;background:var(--soft);aspect-ratio:1}
-.detail .big img{width:100%;height:100%;object-fit:contain;background:var(--soft)}
-.detail h2{margin:0;font-size:clamp(28px,7vw,44px);line-height:1.05;font-weight:900;overflow-wrap:anywhere}
-.detail .notes{white-space:pre-wrap;font-size:17px;overflow-wrap:anywhere}
-.pill{display:inline-block;font-size:14px;font-weight:800;padding:4px 10px;border-radius:8px;background:var(--soft)}
-.pill.miss{background:var(--yel);color:#16161a}
-.pill.dup{background:var(--blu);color:#0b1626}
-.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,130px),1fr));gap:10px;margin:0}
-.facts div{background:var(--soft);border-radius:12px;padding:10px 12px}
-.facts dt{color:var(--mute);font-size:13px}
-.facts dd{margin:0;font-weight:700;font-size:17px;overflow-wrap:anywhere}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--soft);padding:4px;border-radius:14px}
-.seg button{height:44px;border:0;border-radius:10px;background:transparent;font-weight:700;font-size:15px}
-.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.sheet select{border:1.5px solid var(--line);border-radius:12px;padding:0 12px;height:48px;background:var(--card);font-size:16px;font-weight:400;width:100%;color:inherit}
-.mute{color:var(--mute);font-size:14px}
-
-.foot{margin-top:40px;padding:18px;border-radius:18px;background:var(--soft);display:grid;gap:10px}
-.foot h3{margin:0;font-size:17px}
-.foot p{margin:0;color:var(--mute);font-size:14px}
-
-/* hoja inferior */
-.scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
-.sheet{background:var(--bg);width:100%;max-width:560px;max-height:92vh;max-height:92dvh;overflow:auto;border-radius:22px 22px 0 0;padding:18px max(18px,env(safe-area-inset-left)) calc(18px + env(safe-area-inset-bottom));display:grid;gap:14px}
-@media(min-width:600px){.scrim{align-items:center}.sheet{border-radius:22px}}
-.sheet h3{margin:0;font-size:22px;font-weight:900}
-.sheet label{display:grid;gap:6px;font-weight:700;font-size:15px}
-.sheet input[type=text],.sheet input[type=number],.sheet textarea{border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--card);font-size:16px;font-weight:400;width:100%}
-.sheet textarea{min-height:90px;resize:vertical}
-.pick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.prev{aspect-ratio:4/3;border-radius:16px;background:var(--soft);display:grid;place-items:center;overflow:hidden;color:var(--mute);font-size:14px}
-.prev img{width:100%;height:100%;object-fit:contain}
+/* hojas y pantalla de formulario */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:560px;max-height:92vh;max-height:92dvh;overflow:auto;border-radius:22px 22px 0 0;border-top:1px solid var(--card2);padding:20px max(20px,env(safe-area-inset-left)) calc(20px + var(--sa-b));display:flex;flex-direction:column;gap:16px}
+@media(min-width:600px){.scrim{align-items:center}.sheet{border-radius:22px;border:1px solid var(--card2)}}
+.sheet.full{max-width:640px;height:100%;max-height:none;border-radius:0;border:0;padding:0}
+@media(min-width:700px){.sheet.full{height:auto;max-height:94dvh;border-radius:22px}}
+.full .fhead{position:sticky;top:0;z-index:2;background:var(--bg);padding:calc(var(--sa-t) + 14px) 20px 10px;display:flex;align-items:center;gap:12px}
+.full .fhead h2{margin:0;font-size:24px}
+.full .fbody{padding:4px 20px 20px;display:flex;flex-direction:column;gap:18px;flex:1}
+.full .ffoot{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--card2);padding:14px 20px calc(14px + var(--sa-b))}
+.full .ffoot .btn{width:100%;height:54px;border-radius:16px;font-size:16px}
+.sheet h2{margin:0;font-size:24px}
+.sheet p{margin:0}
+.fld{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600}
+.fld em{font-style:normal;font-weight:400;color:var(--mute)}
+.fld input,.fld textarea,.fld select{height:50px;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-size:16px;font-weight:400;width:100%;color:var(--ink);outline:none}
+.fld textarea{height:auto;min-height:96px;padding:12px 14px;resize:vertical;line-height:1.45}
+.fld input:focus,.fld textarea:focus,.fld select:focus{border-color:var(--blue2)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.wrap{display:flex;gap:8px;flex-wrap:wrap}
+.photo{height:240px;border-radius:20px;border:2px dashed var(--dash);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;text-align:center;color:var(--soft);font-size:15px}
+.photo>svg{width:40px;height:40px;color:var(--mute)}
+.photo.has{border:0;background:var(--card);padding:0;position:relative;overflow:hidden}
+.photo.has img{width:100%;height:100%;object-fit:contain}
+.photo.has .over{position:absolute;left:12px;right:12px;bottom:12px;display:flex;justify-content:space-between;gap:8px}
+.photo.has .over .btn{height:40px;font-size:14px;background:rgba(30,31,37,.92)}
 .sw{display:flex;gap:10px;flex-wrap:wrap}
 .sw button{width:44px;height:44px;border-radius:50%;border:3px solid transparent;background:var(--c)}
 .sw button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 3px var(--bg)}
-.tog{display:flex!important;grid-template-columns:none;align-items:center;gap:12px;font-weight:600!important}
-.tog input{width:24px;height:24px;accent-color:var(--red)}
-.acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
-.acts .btn{flex:1 1 120px}
-.err{color:var(--red);font-weight:700;font-size:14px;margin:0}
+.acts{display:flex;gap:10px}
+.acts .btn{flex:1}
+.err{color:var(--bad);font-weight:600;font-size:14px;margin:0}
+.menu{display:flex;flex-direction:column;gap:10px}
+.menu .btn{justify-content:flex-start;height:52px}
 
-.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:30;font-weight:600;max-width:calc(100% - 32px)}
-.busy{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(0,0,0,.35);color:#fff;font-weight:800}
-@media (prefers-reduced-motion:no-preference){.sheet{animation:up .22s ease-out}@keyframes up{from{transform:translateY(30px);opacity:0}}}
+.toast{position:fixed;left:50%;bottom:calc(100px + var(--sa-b));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:30;font-weight:600;font-size:15px;max-width:calc(100% - 40px)}
+.busy{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(0,0,0,.55);color:var(--ink);font-weight:600}
+@media (prefers-reduced-motion:no-preference){.sheet{animation:up .22s ease-out}@keyframes up{from{transform:translateY(24px);opacity:0}}.sheet.full{animation:none}}
 </style>
 </head>
 <body>
-<header>
-  <button class="ib hide" id="back" aria-label="Volver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
-  <h1 id="title">Vitrina</h1>
-  <button class="ib hide" id="more" aria-label="Opciones de la colección"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
-</header>
-<main id="view"><p class="empty">Cargando tu vitrina…</p></main>
-<button class="fab hide" id="fab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span id="fabt">Añadir</span></button>
+<main id="view"><p class="sub">Cargando tu vitrina…</p></main>
+<button class="fab hide" id="fab"></button>
 <input type="file" id="fCam" accept="image/*" capture="environment" class="hide">
 <input type="file" id="fGal" accept="image/*" class="hide">
 <input type="file" id="fImp" accept="application/json,.json" class="hide">
@@ -215,6 +241,7 @@ async function processPhoto(file) {
   return { photo: await shrink(im, 1600, 0.85), thumb: await shrink(im, 420, 0.78) };
 }
 
+
 /* ---------- Utilidades de interfaz ---------- */
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -227,6 +254,7 @@ function blobUrl(key, blob) {
   const u = URL.createObjectURL(blob); urls.set(key, { b: blob, u }); return u;
 }
 function toast(msg) {
+  document.querySelectorAll('.toast').forEach(t => t.remove());
   const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; t.setAttribute('role', 'status');
   document.body.appendChild(t); setTimeout(() => t.remove(), 2600);
 }
@@ -235,40 +263,73 @@ function busy(on, msg) {
   if (on && !b) { b = document.createElement('div'); b.id = 'busy'; b.className = 'busy'; b.textContent = msg || 'Guardando…'; document.body.appendChild(b); }
   if (!on && b) b.remove();
 }
-const COLORS = ['#e5322d', '#1f5fd6', '#0f8a5f', '#e07b00', '#7a3fc9', '#16161a'];
+const I = {
+  back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+  close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  more: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
+  gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>',
+  search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  cam: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+  img: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M3 17l5-4 4 3 3-2 6 4"/></svg>',
+  trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>'
+};
+const COLORS = ['#1F3FD6', '#F2B12E', '#E2453C', '#3FB57A', '#7B5CD6', '#2E7BE0', '#F49A7A', '#2C2E6B'];
 const plural = (n, a, b) => n + ' ' + (n === 1 ? a : b);
 // Estado de cada objeto: 'have' (lo tengo), 'miss' (me falta), 'dup' (repetido).
 // Los objetos de la primera versión solo tenían missing: true/false.
 const st = i => i.status || (i.missing ? 'miss' : 'have');
-const ST = { have: 'Lo tengo', miss: 'Me falta', dup: 'Repetido' };
+const ST = { have: 'Tengo', miss: 'Me falta', dup: 'Repetido' };
 const CONDS = ['Nuevo', 'Como nuevo', 'Bueno', 'Usado', 'Dañado'];
 const money = v => (v == null || v === '') ? '' : Number(v).toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
 const counts = its => { const n = { have: 0, miss: 0, dup: 0 }; its.forEach(i => n[st(i)]++); return n; };
-const summary = (n, long) => plural(n.have + n.dup, 'objeto', 'objetos') + (n.dup ? ' · ' + plural(n.dup, 'repetido', 'repetidos') : '') + (n.miss ? (long ? ' · te faltan ' : ' · faltan ') + n.miss : '');
+const byNew = (a, b) => a.createdAt < b.createdAt ? 1 : -1;
+function ago(iso) {
+  const d = Math.floor((Date.now() - new Date(iso)) / 86400000);
+  return d <= 0 ? 'hoy' : d === 1 ? 'ayer' : d < 30 ? 'hace ' + d + ' días' : new Date(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+}
+const subOf = i => [i.year, i.country].filter(Boolean).join(' · ');
+const prog = (n, total) => total > 0 ? '<div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="' + total + '" aria-valuenow="' + (n.have + n.dup) + '"><i style="width:' + Math.min(100, Math.round((n.have + n.dup) / total * 100)) + '%"></i></div>' : '';
 
 let sheetEl = null;
-function openSheet(html, onMount) {
+function openSheet(html, onMount, full) {
   closeSheet();
   sheetEl = document.createElement('div'); sheetEl.className = 'scrim';
-  sheetEl.innerHTML = '<div class="sheet" role="dialog" aria-modal="true">' + html + '</div>';
+  sheetEl.innerHTML = '<div class="sheet' + (full ? ' full' : '') + '" role="dialog" aria-modal="true">' + html + '</div>';
   sheetEl.addEventListener('click', e => { if (e.target === sheetEl) closeSheet(); });
   document.body.appendChild(sheetEl);
+  document.body.style.overflow = 'hidden';
   onMount && onMount(sheetEl.firstChild);
-  const f = sheetEl.querySelector('input[type=text]'); if (f && !('ontouchstart' in self)) f.focus();
 }
-function closeSheet() { if (sheetEl) { sheetEl.remove(); sheetEl = null; } }
+function closeSheet() { if (sheetEl) { sheetEl.remove(); sheetEl = null; document.body.style.overflow = ''; } }
 addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
 
 function confirmSheet(title, text, okLabel) {
   return new Promise(res => {
-    openSheet('<h3>' + esc(title) + '</h3><p style="margin:0">' + esc(text) + '</p><div class="acts"><button class="btn" data-a="no">Cancelar</button><button class="btn pri" data-a="ok">' + esc(okLabel) + '</button></div>', s => {
+    openSheet('<h2>' + esc(title) + '</h2><p class="sub" style="font-size:15px">' + esc(text) + '</p><div class="acts"><button class="btn" data-a="no">Cancelar</button><button class="btn pri dan" style="background:var(--bad);border-color:var(--bad);color:#17181C" data-a="ok">' + esc(okLabel) + '</button></div>', s => {
       s.addEventListener('click', e => { const a = e.target.closest('[data-a]'); if (a) { closeSheet(); res(a.dataset.a === 'ok'); } });
     });
   });
 }
+function goBack(fallback) { if (history.length > 1 && sessionStorage.getItem('vit-nav')) history.back(); else location.hash = fallback; }
+function fab(html, fn, round) {
+  const f = $('fab');
+  f.classList.toggle('hide', !html);
+  f.classList.toggle('round', !!round);
+  if (html) { f.innerHTML = html; f.onclick = fn; f.setAttribute('aria-label', f.textContent.trim() || 'Añadir'); }
+}
+const itemCard = (i, colName) =>
+  '<button class="icard' + (st(i) === 'miss' ? ' miss' : '') + '" data-i="' + esc(i.id) + '"><div class="ph">' +
+  (i.thumb ? '<img loading="lazy" alt="" src="' + blobUrl('t' + i.id, i.thumb) + '">' : I.img) +
+  (st(i) === 'dup' ? '<span class="badge">×2</span>' : '') + '</div>' +
+  '<span class="n">' + esc(i.name || 'Sin nombre') + '</span>' +
+  (colName ? '<span class="s cname">' + esc(colName) + '</span>' : subOf(i) ? '<span class="s">' + esc(subOf(i)) + '</span>' : '') + '</button>';
+const bindItems = root => root.querySelectorAll('[data-i]').forEach(b => b.onclick = () => go('i-' + b.dataset.i));
+function go(h) { try { sessionStorage.setItem('vit-nav', '1'); } catch (e) {} location.hash = h; }
 
 /* ---------- Pantallas (rutas en el #hash) ---------- */
-let state = { filter: 'all', q: '' };
+let state = { filter: 'all', q: '', hq: '' };
+let lastRoute = null;
 async function route() {
   closeSheet();
   const h = location.hash.slice(1);
@@ -277,67 +338,82 @@ async function route() {
     else if (h.startsWith('i-')) await showItem(h.slice(2));
     else await showHome();
   } catch (e) {
-    console.error(e);
-    $('view').innerHTML = '<div class="empty"><h3>No se pueden guardar datos aquí</h3><p>Este navegador no permite el almacenamiento local. Prueba a abrir la app en Safari o Chrome, fuera del modo privado.</p></div>';
+    console.error(e); fab(null);
+    $('view').innerHTML = '<div class="empty"><h3>No se pueden guardar datos aquí</h3><p>Este navegador no permite el almacenamiento local. Abre la app en Safari o Chrome, fuera del modo privado.</p></div>';
   }
-  scrollTo(0, 0);
-}
-function chrome(title, back, more, fab) {
-  $('title').textContent = title;
-  $('back').classList.toggle('hide', !back);
-  $('back').onclick = back ? () => { history.length > 1 ? history.back() : (location.hash = back); } : null;
-  $('more').classList.toggle('hide', !more);
-  $('more').onclick = more || null;
-  $('fab').classList.toggle('hide', !fab);
-  if (fab) { $('fabt').textContent = fab.label; $('fab').onclick = fab.fn; }
+  if (lastRoute !== h) scrollTo(0, 0);
+  lastRoute = h;
 }
 
 async function showHome() {
   const [cols, items] = await Promise.all([store.cols(), store.allItems()]);
   cols.sort((a, b) => a.createdAt < b.createdAt ? -1 : 1);
   const by = {}; items.forEach(i => (by[i.collectionId] = by[i.collectionId] || []).push(i));
-  chrome('Vitrina', null, null, cols.length ? { label: 'Colección', fn: () => colForm() } : null);
-  const total = items.filter(i => st(i) !== 'miss').length;
+  const all = counts(items);
+  fab(cols.length ? I.cam + 'Añadir objeto' : null, () => itemForm(null));
   const card = c => {
-    const its = (by[c.id] || []).slice().sort((a, b) => a.createdAt < b.createdAt ? 1 : -1);
+    const its = (by[c.id] || []).sort(byNew), n = counts(its);
     const ph = its.filter(i => i.thumb && st(i) !== 'miss').slice(0, 4);
-    const cover = ph.length
-      ? '<div class="cover' + (ph.length < 4 ? ' one' : '') + '">' + (ph.length < 4 ? ph.slice(0, 1) : ph).map(i => '<img alt="" src="' + blobUrl('t' + i.id, i.thumb) + '">').join('') + '</div>'
-      : '<div class="cover one"><div class="ph">Sin fotos todavía</div></div>';
-    return '<button class="ccard" style="--c:' + esc(c.color) + '" data-c="' + esc(c.id) + '">' + cover + '<div class="meta"><strong>' + esc(c.name) + '</strong><small>' + summary(counts(its)) + '</small></div></button>';
+    const last = its.find(i => st(i) !== 'miss');
+    const right = c.total > 0 ? (n.have + n.dup) + ' de ' + c.total : String(n.have + n.dup);
+    const sub = last ? 'Última añadida: ' + (last.name || 'sin nombre') + ' · ' + ago(last.createdAt) : 'Todavía vacía';
+    const extra = [n.dup ? plural(n.dup, 'repetido', 'repetidos') : '', n.miss ? 'faltan ' + n.miss : ''].filter(Boolean).join(' · ');
+    return '<button class="ccard" data-c="' + esc(c.id) + '"><div class="banner" style="--c:' + esc(c.color) + '">' +
+      (ph.length ? ph.map(i => '<img alt="" src="' + blobUrl('t' + i.id, i.thumb) + '">').join('') : '<span class="ph">' + I.img + '</span>') +
+      '</div><div class="cbody"><div class="crow"><h3>' + esc(c.name) + '</h3><span>' + right + '</span></div>' + prog(n, c.total) +
+      '<div class="sub">' + esc(sub) + (extra ? ' · ' + extra : '') + '</div></div></button>';
   };
   $('view').innerHTML =
-    '<section class="hero"><h2>Mis colecciones</h2><p>' + (cols.length ? '<b>' + plural(cols.length, 'colección', 'colecciones') + '</b> · ' + plural(total, 'objeto', 'objetos') + ' guardados' : 'Empieza creando tu primera colección: latas, juguetes, cromos…') + '</p></section>' +
-    '<div class="grid-c">' + cols.map(card).join('') + '<button class="newc" id="newc"><div><span>+</span>Nueva colección</div></button></div>' +
-    '<section class="foot"><h3>Copia de seguridad</h3><p>Todo se guarda solo en este dispositivo. Exporta una copia de vez en cuando para no perder tus fotos si cambias de móvil o borras datos del navegador.</p><div class="row" style="justify-content:flex-start;margin:0"><button class="btn" id="exp">Exportar copia</button><button class="btn" id="imp">Importar copia</button></div></section>';
-  $('view').querySelectorAll('[data-c]').forEach(b => b.onclick = () => location.hash = 'c-' + b.dataset.c);
-  $('newc').onclick = () => colForm();
-  $('exp').onclick = exportAll;
-  $('imp').onclick = () => $('fImp').click();
+    '<div class="top"><h1>Mis colecciones</h1><button class="circ" id="set" aria-label="Ajustes">' + I.gear + '</button></div>' +
+    (items.length ? '<label class="search">' + I.search + '<input id="hq" type="search" placeholder="Buscar en todas tus colecciones" value="' + esc(state.hq) + '"></label>' : '') +
+    (cols.length ? '<div class="stats"><div><b>' + (all.have + all.dup) + '</b><span>' + (all.have + all.dup === 1 ? 'objeto' : 'objetos') + '</span></div><div><b>' + cols.length + '</b><span>' + (cols.length === 1 ? 'colección' : 'colecciones') + '</span></div><div><b>' + all.dup + '</b><span>repetidos</span></div></div>' : '') +
+    '<div id="hres"></div>' +
+    '<div id="hcols">' + (cols.length
+      ? '<p class="label">Tus colecciones</p><div class="cols" style="margin-top:12px">' + cols.map(card).join('') + '</div>'
+      : '<div class="empty">' + I.img + '<h3>Empieza tu vitrina</h3><p>Crea una colección para tus latas, juguetes, cromos o lo que coleccionas.</p><button class="btn pri" id="first">' + I.plus + 'Crear colección</button></div>') + '</div>' +
+    (cols.length ? '<button class="dashbtn" id="newc">' + I.plus + 'Nueva colección</button>' : '');
+  $('view').querySelectorAll('[data-c]').forEach(b => b.onclick = () => go('c-' + b.dataset.c));
+  ($('newc') || $('first')).onclick = () => colForm();
+  $('set').onclick = settings;
+  const names = Object.fromEntries(cols.map(c => [c.id, c.name]));
+  const search = () => {
+    const q = state.hq.trim().toLowerCase();
+    $('hcols').classList.toggle('hide', !!q); if ($('newc')) $('newc').classList.toggle('hide', !!q);
+    if (!q) { $('hres').innerHTML = ''; return; }
+    const list = items.filter(i => [i.name, i.notes, i.country, i.year, i.size].join(' ').toLowerCase().includes(q)).sort(byNew);
+    $('hres').innerHTML = '<p class="label">' + plural(list.length, 'resultado', 'resultados') + '</p>' + (list.length ? '<div class="grid" style="margin-top:12px">' + list.map(i => itemCard(i, names[i.collectionId])).join('') + '</div>' : '');
+    bindItems($('hres'));
+  };
+  if ($('hq')) $('hq').oninput = e => { state.hq = e.target.value; search(); };
+  search();
 }
 
 async function showCollection(id) {
   const c = await store.col(id);
   if (!c) { location.hash = ''; return; }
-  const items = (await store.items(id)).sort((a, b) => a.createdAt < b.createdAt ? 1 : -1);
-    chrome(c.name, '#', () => colMenu(c), { label: 'Añadir', fn: () => itemForm(c) });
+  const items = (await store.items(id)).sort(byNew), n = counts(items);
+  fab(I.plus, () => itemForm(c), true);
+  const line = [plural(n.have + n.dup, 'tengo', 'tengo'), n.miss ? (n.miss === 1 ? '1 me falta' : n.miss + ' me faltan') : '', n.dup ? plural(n.dup, 'repetido', 'repetidos') : ''].filter(Boolean).join(' · ') + (c.total > 0 ? ' · total ' + c.total : '');
   $('view').innerHTML =
-    '<section class="chead" style="--c:' + esc(c.color) + '"><h2>' + esc(c.name) + '</h2><p>' + summary(counts(items), true) + '</p></section>' +
-    (items.length ? '<div class="bar"><input class="search" id="q" type="search" placeholder="Buscar por nombre, país, año…" aria-label="Buscar" value="' + esc(state.q) + '">' +
-      [['all', 'Todos'], ['have', 'Tengo'], ['miss', 'Me faltan'], ['dup', 'Repetidos']].map(([k, l]) => '<button class="chip" data-f="' + k + '" aria-pressed="' + (state.filter === k) + '">' + l + '</button>').join('') + '</div><div class="grid-i" id="gi"></div>'
-      : '<div class="empty"><h3>Aún no hay nada aquí</h3><p>Haz una foto a tu primer objeto o elige una de la galería.</p><div class="row"><button class="btn pri" id="e1">Hacer foto</button><button class="btn" id="e2">Elegir de la galería</button></div></div>');
+    '<div class="top"><button class="circ" id="bk" aria-label="Volver">' + I.back + '</button><button class="circ" id="mm" aria-label="Opciones de la colección">' + I.more + '</button></div>' +
+    '<div class="chead"><h1>' + esc(c.name) + '</h1><div class="sub">' + line + '</div></div>' + prog(n, c.total) +
+    (items.length
+      ? '<div class="pills" role="group" aria-label="Filtrar">' + [['all', 'Todos'], ['have', 'Tengo'], ['miss', 'Me faltan'], ['dup', 'Repetidos']].map(([k, l]) => '<button class="pill" data-f="' + k + '" aria-pressed="' + (state.filter === k) + '">' + l + '</button>').join('') + '</div>' +
+        '<label class="search">' + I.search + '<input id="q" type="search" placeholder="Buscar por nombre, país, año…" value="' + esc(state.q) + '"></label><div class="grid" id="gi"></div>'
+      : '<div class="empty">' + I.cam + '<h3>Empieza por la foto</h3><p>Haz una foto a tu primer objeto o elige una de la galería.</p><div class="row"><button class="btn pri" id="e1">Hacer foto</button><button class="btn" id="e2">Galería</button></div></div>');
+  $('bk').onclick = () => goBack('');
+  $('mm').onclick = () => colMenu(c);
   if (!items.length) {
-    $('e1').onclick = () => itemForm(c, null, 'cam');
-    $('e2').onclick = () => itemForm(c, null, 'gal');
+    // El selector de fotos se abre en el mismo toque (Safari no lo permite después de esperar).
+    $('e1').onclick = () => { fromEmpty = c; $('fCam').click(); };
+    $('e2').onclick = () => { fromEmpty = c; $('fGal').click(); };
     return;
   }
   const draw = () => {
     const q = state.q.trim().toLowerCase();
-    const list = items.filter(i => (state.filter === 'all' || state.filter === st(i)) && (!q || [i.name, i.notes, i.country, i.year, i.size, i.condition].join(' ').toLowerCase().includes(q)));
-    $('gi').innerHTML = list.length ? list.map(i =>
-      '<button class="icard' + (st(i) === 'miss' ? ' miss' : '') + '" data-i="' + esc(i.id) + '"><div class="sq">' + (i.thumb ? '<img loading="lazy" alt="" src="' + blobUrl('t' + i.id, i.thumb) + '">' : '<div class="np">Sin foto</div>') + (st(i) === 'miss' ? '<span class="tag">Falta</span>' : st(i) === 'dup' ? '<span class="tag dup">Repe</span>' : '') + '</div><span class="n">' + esc(i.name || 'Sin nombre') + '</span></button>').join('')
-      : '<p class="mute" style="grid-column:1/-1">No hay objetos con ese filtro.</p>';
-    $('gi').querySelectorAll('[data-i]').forEach(b => b.onclick = () => location.hash = 'i-' + b.dataset.i);
+    const list = items.filter(i => (state.filter === 'all' || state.filter === st(i) || (state.filter === 'have' && st(i) === 'dup')) && (!q || [i.name, i.notes, i.country, i.year, i.size, i.condition].join(' ').toLowerCase().includes(q)));
+    $('gi').innerHTML = list.length ? list.map(i => itemCard(i)).join('') : '<p class="sub" style="grid-column:1/-1">No hay objetos con ese filtro.</p>';
+    bindItems($('gi'));
   };
   $('q').oninput = e => { state.q = e.target.value; draw(); };
   $('view').querySelectorAll('[data-f]').forEach(b => b.onclick = () => {
@@ -352,18 +428,29 @@ async function showItem(id) {
   const i = await store.item(id);
   if (!i) { location.hash = ''; return; }
   const c = await store.col(i.collectionId);
-  chrome(c ? c.name : 'Objeto', 'c-' + i.collectionId, null, null);
-  const d = new Date(i.createdAt);
-  const facts = [['Año', i.year], ['País', i.country], ['Tamaño', i.size], ['Estado físico', i.condition], ['Precio', money(i.price)]].filter(f => f[1] !== undefined && f[1] !== null && f[1] !== '');
-  $('view').innerHTML = '<div class="detail"><div class="big">' + (i.photo ? '<img alt="' + esc(i.name) + '" src="' + blobUrl('p' + i.id, i.photo) + '">' : '<div class="prev" style="height:100%">Sin foto</div>') + '</div>' +
-    '<div style="display:grid;gap:12px"><div><span class="pill ' + st(i) + '">' + ST[st(i)] + '</span></div><h2>' + esc(i.name || 'Sin nombre') + '</h2>' +
-    (facts.length ? '<dl class="facts">' + facts.map(([k, v]) => '<div><dt>' + k + '</dt><dd>' + esc(v) + '</dd></div>').join('') + '</dl>' : '') +
-    (i.notes ? '<div class="notes">' + esc(i.notes) + '</div>' : '<p class="mute">Sin notas.</p>') +
-    '<p class="mute">Añadido el ' + d.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }) + (c ? ' en ' + esc(c.name) : '') + '</p>' +
-    '<div class="acts" style="justify-content:flex-start"><button class="btn pri" id="ed">Editar</button><button class="btn dan" id="del">Borrar</button></div></div></div>';
+  fab(null);
+  const facts = [['Año', i.year], ['País', i.country], ['Tamaño', i.size], ['Estado físico', i.condition], ['Precio pagado', money(i.price)]].filter(f => f[1] !== undefined && f[1] !== null && f[1] !== '');
+  const pu = i.photo ? blobUrl('p' + i.id, i.photo) : '';
+  $('view').innerHTML =
+    '<div class="hero">' + (pu ? '<div class="bg" style="background-image:url(' + pu + ')"></div><img class="main" alt="' + esc(i.name) + '" src="' + pu + '">' : '<div class="none">' + I.img + '<span>Sin foto</span></div>') +
+    '<div class="bar"><button class="circ" id="bk" aria-label="Volver">' + I.back + '</button></div></div>' +
+    '<div><div class="sub">' + esc(c ? c.name : '') + '</div><h1 style="margin:4px 0 0;font-size:28px;line-height:1.15;overflow-wrap:anywhere">' + esc(i.name || 'Sin nombre') + '</h1></div>' +
+    '<div class="seg" role="group" aria-label="Estado">' + Object.keys(ST).map(k => '<button data-s="' + k + '" aria-pressed="' + (st(i) === k) + '">' + (k === 'dup' ? 'Repetido ×2' : ST[k]) + '</button>').join('') + '</div>' +
+    (facts.length ? '<div class="list">' + facts.map(([k, v]) => '<div><span>' + k + '</span><span>' + esc(v) + '</span></div>').join('') + '</div>' : '') +
+    (i.notes ? '<div class="notes"><small>Notas</small>' + esc(i.notes) + '</div>' : '') +
+    '<p class="sub" style="margin:0">Añadido el ' + new Date(i.createdAt).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }) + '</p>' +
+    '<div class="dock"><div><button class="btn pri" id="ed">Editar</button><button class="btn sq dan" id="del" aria-label="Borrar">' + I.trash + '</button></div></div>';
+  $('bk').onclick = () => goBack('c-' + i.collectionId);
+  $('view').querySelectorAll('[data-s]').forEach(b => b.onclick = async () => {
+    const s = b.dataset.s; if (s === st(i)) return;
+    Object.assign(i, { status: s, missing: s === 'miss', updatedAt: now() });
+    await store.putItem(i);
+    $('view').querySelectorAll('[data-s]').forEach(x => x.setAttribute('aria-pressed', x === b));
+    toast('Marcado como «' + ST[s].toLowerCase() + '»');
+  });
   $('ed').onclick = () => itemForm(c, i);
   $('del').onclick = async () => {
-    if (await confirmSheet('¿Borrar este objeto?', 'Se borrará “' + (i.name || 'Sin nombre') + '” y su foto. No se puede deshacer.', 'Borrar')) {
+    if (await confirmSheet('¿Borrar este objeto?', 'Se borrará «' + (i.name || 'Sin nombre') + '» y su foto. No se puede deshacer.', 'Borrar')) {
       await store.delItem(i.id); toast('Objeto borrado'); location.replace('#c-' + i.collectionId);
     }
   };
@@ -372,83 +459,114 @@ async function showItem(id) {
 /* ---------- Formularios ---------- */
 function colForm(c) {
   let color = c ? c.color : COLORS[0];
-  openSheet('<h3>' + (c ? 'Editar colección' : 'Nueva colección') + '</h3>' +
-    '<label>Nombre<input type="text" id="cn" maxlength="60" placeholder="Ej.: Latas de bebida" value="' + esc(c ? c.name : '') + '"></label>' +
-    '<div><div style="font-weight:700;font-size:15px;margin-bottom:6px">Color</div><div class="sw">' + COLORS.map(k => '<button style="--c:' + k + '" data-k="' + k + '" aria-label="Color ' + k + '" aria-pressed="' + (k === color) + '"></button>').join('') + '</div></div>' +
+  openSheet('<h2>' + (c ? 'Editar colección' : 'Nueva colección') + '</h2>' +
+    '<label class="fld">Nombre<input type="text" id="cn" maxlength="60" placeholder="p. ej. Latas de bebida" value="' + esc(c ? c.name : '') + '"></label>' +
+    '<label class="fld"><span>¿Cuántas hay en total? <em>(opcional)</em></span><input type="number" id="ct" inputmode="numeric" min="0" placeholder="p. ej. 120" value="' + esc(c && c.total ? c.total : '') + '"></label>' +
+    '<div class="fld">Color<div class="sw">' + COLORS.map(k => '<button type="button" style="--c:' + k + '" data-k="' + k + '" aria-label="Color ' + k + '" aria-pressed="' + (k === color) + '"></button>').join('') + '</div></div>' +
     '<p class="err hide" id="cerr">Ponle un nombre.</p><div class="acts"><button class="btn" id="cx">Cancelar</button><button class="btn pri" id="cs">Guardar</button></div>', s => {
     s.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { color = b.dataset.k; s.querySelectorAll('[data-k]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
     $('cx').onclick = closeSheet;
     $('cs').onclick = async () => {
-      const name = $('cn').value.trim();
+      const name = $('cn').value.trim(), t = parseInt($('ct').value, 10);
       if (!name) { $('cerr').classList.remove('hide'); return; }
-      const rec = c ? { ...c, name, color, updatedAt: now() } : { id: uid(), name, color, createdAt: now(), updatedAt: now() };
+      const total = isNaN(t) || t <= 0 ? null : t;
+      const rec = c ? { ...c, name, color, total, updatedAt: now() } : { id: uid(), name, color, total, createdAt: now(), updatedAt: now() };
       await store.putCol(rec); askPersist(); closeSheet();
-      if (c) route(); else location.hash = 'c-' + rec.id;
+      if (c) route(); else go('c-' + rec.id);
     };
     $('cn').onkeydown = e => { if (e.key === 'Enter') $('cs').click(); };
   });
 }
 
 function colMenu(c) {
-  openSheet('<h3>' + esc(c.name) + '</h3><div style="display:grid;gap:10px"><button class="btn" id="m1">Cambiar nombre o color</button><button class="btn dan" id="m2">Borrar colección</button><button class="btn" id="m3">Cerrar</button></div>', () => {
+  openSheet('<h2>' + esc(c.name) + '</h2><div class="menu"><button class="btn" id="m1">Cambiar nombre, total o color</button><button class="btn dan" id="m2">' + I.trash + 'Borrar colección</button><button class="btn" id="m3">Cerrar</button></div>', () => {
     $('m1').onclick = () => colForm(c);
     $('m3').onclick = closeSheet;
     $('m2').onclick = async () => {
-      if (await confirmSheet('¿Borrar la colección?', 'Se borrarán “' + c.name + '” y todos sus objetos con sus fotos. No se puede deshacer.', 'Borrar todo')) {
+      if (await confirmSheet('¿Borrar la colección?', 'Se borrarán «' + c.name + '» y todos sus objetos con sus fotos. No se puede deshacer.', 'Borrar todo')) {
         await store.delCol(c.id); toast('Colección borrada'); location.replace('#');
       }
     };
   });
 }
 
+function settings() {
+  openSheet('<h2>Ajustes</h2><p class="sub" style="font-size:15px">Todo se guarda solo en este dispositivo. Exporta una copia de vez en cuando para no perder tus fotos si cambias de móvil o borras los datos del navegador.</p>' +
+    '<div class="menu"><button class="btn" id="exp">Exportar copia de seguridad</button><button class="btn" id="imp">Importar copia</button><button class="btn" id="sx">Cerrar</button></div>', () => {
+    $('exp').onclick = () => { closeSheet(); exportAll(); };
+    $('imp').onclick = () => { closeSheet(); $('fImp').click(); };
+    $('sx').onclick = closeSheet;
+  });
+}
+
 let pending = null; // foto elegida en el formulario abierto
-function itemForm(c, it, start) {
-  pending = it ? { photo: it.photo, thumb: it.thumb } : null;
+let fromEmpty = null; // colección vacía desde la que se pidió la foto
+async function itemForm(c, it) {
+  const cols = (await store.cols()).sort((a, b) => a.updatedAt < b.updatedAt ? 1 : -1);
+  if (!cols.length) return colForm();
+  let colId = c ? c.id : cols[0].id;
   let status = it ? st(it) : 'have';
-  openSheet('<h3>' + (it ? 'Editar objeto' : 'Nuevo objeto') + '</h3>' +
-    '<div class="prev" id="pv">' + (pending && pending.photo ? '<img alt="" src="' + blobUrl('p' + it.id, it.photo) + '">' : 'Añade una foto') + '</div>' +
-    '<div class="pick"><button class="btn yel" id="pc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Cámara</button><button class="btn" id="pg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 16l5-5 5 5 3-3 5 5"/></svg>Galería</button></div>' +
-    '<label>Nombre<input type="text" id="in" maxlength="80" placeholder="Ej.: Edición verano 2019" value="' + esc(it ? it.name : '') + '"></label>' +
-    '<label>Notas<textarea id="io" maxlength="2000" placeholder="Dónde lo conseguiste, estado, detalles…">' + esc(it ? it.notes : '') + '</textarea></label>' +
-    '<div class="seg" role="group" aria-label="Estado">' + Object.keys(ST).map(k => '<button type="button" data-s="' + k + '" aria-pressed="' + (k === status) + '">' + (k === 'have' ? 'Tengo' : k === 'miss' ? 'Me falta' : 'Repetido') + '</button>').join('') + '</div>' +
-    '<div class="two"><label>Año<input type="number" id="iy" inputmode="numeric" min="1800" max="2100" placeholder="2019" value="' + esc(it && it.year != null ? it.year : '') + '"></label>' +
-    '<label>País<input type="text" id="ic" maxlength="40" placeholder="España" value="' + esc(it ? it.country || '' : '') + '"></label>' +
-    '<label>Tamaño<input type="text" id="iz" maxlength="30" placeholder="25 cl" value="' + esc(it ? it.size || '' : '') + '"></label>' +
-    '<label>Estado físico<select id="ik"><option value="">—</option>' + CONDS.map(k => '<option' + (it && it.condition === k ? ' selected' : '') + '>' + k + '</option>').join('') + '</select></label>' +
-    '<label>Precio (€)<input type="number" id="ip" inputmode="decimal" min="0" step="0.01" placeholder="0,00" value="' + esc(it && it.price != null ? it.price : '') + '"></label></div>' +
-    '<p class="err hide" id="ierr">Añade al menos una foto o un nombre.</p>' +
-    '<div class="acts"><button class="btn" id="ix">Cancelar</button><button class="btn pri" id="is">Guardar</button></div>', s => {
+  pending = it ? { photo: it.photo, thumb: it.thumb } : null;
+  const v = k => esc(it && it[k] != null ? it[k] : '');
+  openSheet(
+    '<div class="fhead"><button class="circ" id="ix" aria-label="Cerrar">' + I.close + '</button><h2>' + (it ? 'Editar objeto' : 'Añadir objeto') + '</h2></div>' +
+    '<div class="fbody"><div id="pv"></div>' +
+    '<label class="fld">Nombre<input type="text" id="in" maxlength="80" placeholder="p. ej. Edición Sandía" value="' + v('name') + '"></label>' +
+    (cols.length > 1 ? '<div class="fld">Colección<div class="wrap">' + cols.map(k => '<button type="button" class="pill" data-col="' + esc(k.id) + '" aria-pressed="' + (k.id === colId) + '">' + esc(k.name) + '</button>').join('') + '</div></div>' : '') +
+    '<div class="fld">¿Lo tienes?<div class="seg">' + Object.keys(ST).map(k => '<button type="button" data-s="' + k + '" aria-pressed="' + (k === status) + '">' + ST[k] + '</button>').join('') + '</div></div>' +
+    '<div class="two"><label class="fld">Año<input type="number" id="iy" inputmode="numeric" min="1800" max="2100" placeholder="2024" value="' + v('year') + '"></label>' +
+    '<label class="fld">País<input type="text" id="ic" maxlength="40" placeholder="España" value="' + v('country') + '"></label>' +
+    '<label class="fld">Tamaño<input type="text" id="iz" maxlength="30" placeholder="250 ml" value="' + v('size') + '"></label>' +
+    '<label class="fld">Estado físico<select id="ik"><option value="">Sin indicar</option>' + CONDS.map(k => '<option' + (it && it.condition === k ? ' selected' : '') + '>' + k + '</option>').join('') + '</select></label></div>' +
+    '<label class="fld"><span>Precio pagado <em>(opcional)</em></span><input type="number" id="ip" inputmode="decimal" min="0" step="0.01" placeholder="0,00 €" value="' + v('price') + '"></label>' +
+    '<label class="fld">Notas<textarea id="io" maxlength="2000" placeholder="Dónde lo conseguiste, detalles, con quién cambiarlo…">' + v('notes') + '</textarea></label>' +
+    '<p class="err hide" id="ierr">Añade al menos una foto o un nombre.</p></div>' +
+    '<div class="ffoot"><button class="btn pri" id="is">' + (it ? 'Guardar cambios' : 'Guardar en la colección') + '</button></div>', s => {
+    drawPhoto();
     s.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { status = b.dataset.s; s.querySelectorAll('[data-s]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
-    $('pc').onclick = () => $('fCam').click();
-    $('pg').onclick = () => $('fGal').click();
+    s.querySelectorAll('[data-col]').forEach(b => b.onclick = () => { colId = b.dataset.col; s.querySelectorAll('[data-col]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
     $('ix').onclick = closeSheet;
     $('is').onclick = async () => {
-      const name = $('in').value.trim(), notes = $('io').value.trim(), missing = status === 'miss';
+      const name = $('in').value.trim(), notes = $('io').value.trim();
+      if (!name && !(pending && pending.photo)) { $('ierr').classList.remove('hide'); $('ierr').scrollIntoView({ block: 'center' }); return; }
       const yv = parseInt($('iy').value, 10), pv = parseFloat(String($('ip').value).replace(',', '.'));
-      const extra = { status, year: isNaN(yv) ? null : yv, country: $('ic').value.trim(), size: $('iz').value.trim(), condition: $('ik').value, price: isNaN(pv) ? null : Math.round(pv * 100) / 100 };
-      if (!name && !(pending && pending.photo)) { $('ierr').classList.remove('hide'); return; }
+      const data = { name, notes, status, missing: status === 'miss', year: isNaN(yv) ? null : yv, country: $('ic').value.trim(), size: $('iz').value.trim(), condition: $('ik').value, price: isNaN(pv) ? null : Math.round(pv * 100) / 100, photo: pending ? pending.photo : null, thumb: pending ? pending.thumb : null, collectionId: colId, updatedAt: now() };
       busy(true);
       try {
-        const rec = it ? { ...it, ...extra, name, notes, missing, photo: pending ? pending.photo : null, thumb: pending ? pending.thumb : null, updatedAt: now() }
-          : { id: uid(), collectionId: c.id, ...extra, name, notes, missing, photo: pending ? pending.photo : null, thumb: pending ? pending.thumb : null, barcode: null, createdAt: now(), updatedAt: now() };
+        const rec = it ? { ...it, ...data } : { id: uid(), barcode: null, createdAt: now(), ...data };
         await store.putItem(rec);
-        await store.putCol({ ...c, updatedAt: now() });
-        askPersist(); closeSheet(); toast(it ? 'Cambios guardados' : 'Objeto añadido');
-        route();
+        const col = cols.find(k => k.id === colId);
+        if (col) await store.putCol({ ...col, updatedAt: now() });
+        askPersist(); closeSheet(); toast(it ? 'Cambios guardados' : 'Guardado en ' + (col ? col.name : 'la colección'));
+        if (!c && !it) go('c-' + colId); else route();
       } catch (e) { console.error(e); toast('No se pudo guardar. ¿Queda espacio en el móvil?'); }
       busy(false);
     };
-  });
-  if (start === 'cam') $('fCam').click();
-  if (start === 'gal') $('fGal').click();
+  }, true);
+}
+function drawPhoto() {
+  const pv = $('pv'); if (!pv) return;
+  if (pending && pending.photo) {
+    pv.className = 'photo has';
+    pv.innerHTML = '<img alt="" src="' + blobUrl('pending', pending.photo) + '"><div class="over"><button type="button" class="btn" data-p="gal">' + I.img + 'Galería</button><button type="button" class="btn" data-p="cam">' + I.cam + 'Repetir</button></div>';
+  } else {
+    pv.className = 'photo';
+    pv.innerHTML = I.cam + '<div>Empieza por la foto</div><div class="row"><button type="button" class="btn pri" data-p="cam">Hacer foto</button><button type="button" class="btn" data-p="gal">Galería</button></div>';
+  }
+  pv.querySelectorAll('[data-p]').forEach(b => b.onclick = () => $(b.dataset.p === 'cam' ? 'fCam' : 'fGal').click());
 }
 async function onPhoto(e) {
   const f = e.target.files && e.target.files[0]; e.target.value = '';
-  if (!f || !sheetEl || !$('pv')) return;
+  if (!f) return;
+  if (!sheetEl || !$('pv')) {
+    if (!fromEmpty) return;
+    const col = fromEmpty; fromEmpty = null;
+    await itemForm(col);
+  }
   busy(true, 'Preparando foto…');
   try {
     pending = await processPhoto(f);
-    $('pv').innerHTML = '<img alt="" src="' + blobUrl('pending', pending.photo) + '">';
+    drawPhoto();
     $('ierr').classList.add('hide');
   } catch (err) { console.error(err); toast('No se pudo abrir esa imagen'); }
   busy(false);
@@ -499,6 +617,7 @@ $('fImp').addEventListener('change', async e => {
   } catch (err) { console.error(err); toast('Ese archivo no es una copia de Vitrina'); }
   busy(false);
 });
+
 
 /* ---------- Arranque ---------- */
 addEventListener('hashchange', route);
