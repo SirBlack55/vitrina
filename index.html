@@ -127,6 +127,11 @@ main{max-width:980px;margin:0 auto;padding:calc(var(--sa-t) + 14px) max(20px,env
 .hero model-viewer{position:absolute;inset:calc(var(--sa-t) + 60px) 0 0;width:100%;height:auto;background:transparent;--poster-color:transparent}
 .herobtn{position:absolute;left:16px;bottom:12px;z-index:2;height:40px;padding:0 14px;border-radius:12px;border:0;background:rgba(242,241,236,.95);color:var(--bg);font-size:14px;font-weight:600;display:flex;align-items:center;gap:6px}
 .herobtn svg{width:18px;height:18px}
+.spin{position:absolute;inset:calc(var(--sa-t) + 60px) 0 0;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+.spin img{width:100%;height:100%;object-fit:contain;padding:0 10% 28px;pointer-events:none;-webkit-user-drag:none;filter:drop-shadow(0 14px 24px rgba(0,0,0,.55))}
+.spincount{display:flex;align-items:baseline;gap:8px;background:var(--card);border-radius:14px;padding:12px 16px}
+.spincount b{font-size:32px}
+.spincount span{color:var(--mute)}
 .hero .hint3d{position:absolute;left:16px;bottom:14px;z-index:2;font-size:13px;color:var(--mute)}
 .gal .add{background:transparent;border:2px dashed var(--dash);color:var(--mute);display:grid;place-items:center}
 .gal .add svg{width:20px;height:20px}
@@ -202,6 +207,8 @@ main{max-width:980px;margin:0 auto;padding:calc(var(--sa-t) + 14px) max(20px,env
 <input type="file" id="fGal" accept="image/*" class="hide">
 <input type="file" id="fMore" accept="image/*" multiple class="hide">
 <input type="file" id="f3d" class="hide">
+<input type="file" id="fSpinCam" accept="image/*" capture="environment" class="hide">
+<input type="file" id="fSpinGal" accept="image/*" multiple class="hide">
 <input type="file" id="fImp" accept="application/json,.json" class="hide">
 
 <script>
@@ -345,6 +352,7 @@ const I = {
   wand: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20L15 9M14 4v3M19 9h-3M17.5 5.5l-2 2M9 4l.6 1.4L11 6l-1.4.6L9 8l-.6-1.4L7 6l1.4-.6zM19 14l.6 1.4L21 16l-1.4.6L19 18l-.6-1.4L17 16l1.4-.6z"/></svg>',
   cube: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg>',
   share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 14v6h14v-6"/></svg>',
+  spin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="12" rx="9" ry="4"/><path d="M15 6l3 2-3 2"/><path d="M12 3v18"/></svg>',
   trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>'
 };
 const COLORS = ['#1F3FD6', '#F2B12E', '#E2453C', '#3FB57A', '#7B5CD6', '#2E7BE0', '#F49A7A', '#2C2E6B'];
@@ -575,27 +583,101 @@ async function shareImage(blob, base) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
+/* ---------- Vista 360° ----------
+   Varias fotos del objeto girando: se quita el fondo a cada una, se igualan de tamaño
+   (misma altura, centradas y apoyadas abajo) y se pasan al arrastrar el dedo. */
+let spinDraft = null; // { itemId, files: [] } mientras se hacen las fotos
+function spinSheet(itemId, fresh) {
+  if (fresh || !spinDraft || spinDraft.itemId !== itemId) spinDraft = { itemId, files: [] };
+  const n = spinDraft.files.length;
+  openSheet('<h2>Vista 360°</h2><p class="sub" style="font-size:15px">Pon la figura en una mesa con buena luz y haz entre 12 y 24 fotos dando una vuelta completa: gira la figura un poco entre foto y foto sin mover el móvil, o rodéala a la misma altura.</p>' +
+    '<div class="spincount"><b class="num">' + n + '</b><span>' + (n === 1 ? 'foto' : 'fotos') + (n && n < 8 ? ' · haz al menos 8' : '') + '</span></div>' +
+    '<div class="menu"><button class="btn pri" id="sp1">' + I.cam + (n ? 'Hacer otra foto' : 'Hacer la primera foto') + '</button><button class="btn" id="sp2">' + I.img + 'Elegir de la galería</button>' +
+    (n >= 4 ? '<button class="btn" id="sp3" style="justify-content:center;background:var(--blue);border-color:var(--blue);color:#0F1013">Crear vista 360° con ' + n + ' fotos</button>' : '') +
+    '<button class="btn" id="sp4">Cancelar</button></div>', () => {
+    $('sp1').onclick = () => $('fSpinCam').click();
+    $('sp2').onclick = () => $('fSpinGal').click();
+    if ($('sp3')) $('sp3').onclick = buildSpin;
+    $('sp4').onclick = () => { spinDraft = null; closeSheet(); };
+  });
+}
+function addSpinFiles(e, sortByTime) {
+  let fs = [...(e.target.files || [])]; e.target.value = '';
+  if (!fs.length || !spinDraft) return;
+  if (sortByTime) fs.sort((a, b) => a.lastModified - b.lastModified);
+  spinDraft.files.push(...fs);
+  spinSheet(spinDraft.itemId);
+}
+$('fSpinCam').addEventListener('change', e => addSpinFiles(e, false));
+$('fSpinGal').addEventListener('change', e => addSpinFiles(e, true));
+async function buildSpin() {
+  const d = spinDraft; if (!d) return;
+  closeSheet();
+  const frames = []; let fails = 0;
+  for (const [k, f] of d.files.entries()) {
+    busy(true, 'Preparando la vista 360°: foto ' + (k + 1) + ' de ' + d.files.length + '…');
+    try {
+      const r = await processPhoto(f);
+      const c = await cutout(r.photo, (key, cur, tot) => { if (/fetch/.test(key) && tot) busy(true, 'Descargando el quitafondos (solo la primera vez)… ' + Math.round(cur / tot * 100) + '%'); });
+      frames.push(await spinFrame(c.photo));
+    } catch (err) { console.error(err); fails++; }
+  }
+  busy(false);
+  spinDraft = null;
+  if (frames.length < 2) { toast('No se pudo crear la vista 360°. Prueba con más luz y la figura bien separada del fondo.'); return; }
+  const i = await store.item(d.itemId); if (!i) return;
+  i.spin = frames; i.updatedAt = now(); await store.putItem(i);
+  curPic = (i.photo ? 1 : 0) + (i.gallery || []).length;
+  toast('Vista 360° creada' + (fails ? ' (' + plural(fails, 'foto descartada', 'fotos descartadas') + ')' : ''));
+  if (location.hash === '#i-' + d.itemId) showItem(d.itemId); else go('i-' + d.itemId);
+}
+async function spinFrame(blob) {
+  const im = await loadImg(blob), W = 720, H = 900;
+  const w = im.naturalWidth, h = im.naturalHeight;
+  let k = (H * 0.9) / h; if (w * k > W * 0.94) k = (W * 0.94) / w;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  c.getContext('2d').drawImage(im, (W - w * k) / 2, H * 0.96 - h * k, w * k, h * k);
+  return new Promise(ok => c.toBlob(ok, alphaType, 0.85));
+}
+function spinViewer(box, urls) {
+  const img = box.querySelector('img');
+  let k = 0, auto = !matchMedia('(prefers-reduced-motion: reduce)').matches, sx = null, sk = 0, last = 0;
+  urls.forEach(u => { const p = new Image(); p.src = u; });
+  const show = n => { k = ((n % urls.length) + urls.length) % urls.length; img.src = urls[k]; };
+  const tick = t => { if (!box.isConnected) return; if (auto && t - last > Math.max(60, 2400 / urls.length)) { show(k + 1); last = t; } requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+  box.addEventListener('pointerdown', e => { auto = false; sx = e.clientX; sk = k; box.setPointerCapture(e.pointerId); });
+  box.addEventListener('pointermove', e => { if (sx === null) return; const step = Math.max(6, box.clientWidth / urls.length / 1.3); show(sk + Math.round((e.clientX - sx) / step)); });
+  const up = () => { sx = null; };
+  box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
+}
 async function showItem(id) {
   const i = await store.item(id);
   if (!i) { location.hash = ''; return; }
   const c = await store.col(i.collectionId);
   fab(null);
   const facts = [['Año', i.year], ['País', i.country], ['Tamaño', i.size], ['Estado físico', i.condition], ['Precio pagado', money(i.price)]].filter(f => f[1] !== undefined && f[1] !== null && f[1] !== '');
-  // Galería: la foto principal (índice 0) y las imágenes extra de i.gallery.
+  // Galería: la foto principal (índice 0), las imágenes extra de i.gallery, la vista 360° y el modelo 3D.
   const gal = i.gallery || [];
-  const pics = [...(i.photo ? [{ key: 'p' + i.id, tkey: 't' + i.id, photo: i.photo, thumb: i.thumb, cut: i.cutout, rec: i, main: true }] : []), ...gal.map(g => ({ key: 'g' + g.id, tkey: 'gt' + g.id, photo: g.photo, thumb: g.thumb, cut: g.cut, id: g.id, rec: g })), ...(i.model ? [{ is3d: true }] : [])];
+  const pics = [...(i.photo ? [{ key: 'p' + i.id, tkey: 't' + i.id, photo: i.photo, thumb: i.thumb, cut: i.cutout, rec: i, main: true }] : []),
+    ...gal.map(g => ({ key: 'g' + g.id, tkey: 'gt' + g.id, photo: g.photo, thumb: g.thumb, cut: g.cut, id: g.id, rec: g })),
+    ...(i.spin && i.spin.length ? [{ is360: true }] : []), ...(i.model ? [{ is3d: true }] : [])];
   const sel = Math.min(curPic, Math.max(0, pics.length - 1));
-  const p0 = pics[sel], pu = p0 && !p0.is3d ? blobUrl(p0.key, p0.photo) : '';
+  const p0 = pics[sel], sp = p0 && (p0.is3d || p0.is360), pu = p0 && !sp ? blobUrl(p0.key, p0.photo) : '';
+  const spinUrls = p0 && p0.is360 ? i.spin.map((f, k) => blobUrl('s' + i.id + '-' + k, f)) : [];
   if (p0 && p0.is3d) await loadViewer();
   $('view').innerHTML =
-    '<div class="hero' + (p0 && (p0.cut || p0.is3d) ? ' cut' : '') + '">' +
+    '<div class="hero' + (p0 && (p0.cut || sp) ? ' cut' : '') + '">' +
     (p0 && p0.is3d ? '<model-viewer src="' + blobUrl('m' + i.id, i.model) + '" alt="Modelo 3D de ' + esc(i.name) + '" camera-controls auto-rotate auto-rotate-delay="0" rotation-per-second="20deg" interaction-prompt="none" touch-action="pan-y" shadow-intensity="1" exposure="1.05"></model-viewer><span class="hint3d">Arrastra para girar</span>'
+      : p0 && p0.is360 ? '<div class="spin" id="spin" role="img" aria-label="Vista 360° de ' + esc(i.name) + '"><img alt="" src="' + spinUrls[0] + '"></div><span class="hint3d">Arrastra para girar</span>'
       : pu ? (p0.cut ? '' : '<div class="bg" style="background-image:url(' + pu + ')"></div>') + '<img class="main" alt="' + esc(i.name) + '" src="' + pu + '">' : '<div class="none">' + I.img + '<span>Sin foto</span></div>') +
-    '<div class="bar"><button class="circ" id="bk" aria-label="Volver">' + I.back + '</button>' + '<span style="flex:1"></span>' + (p0 && !p0.is3d ? '<button class="circ" id="gsh" aria-label="Guardar o compartir esta imagen">' + I.share + '</button>' : '') + (p0 && (p0.id || p0.is3d) ? '<button class="circ" id="gdel" aria-label="' + (p0.is3d ? 'Quitar el modelo 3D' : 'Quitar esta imagen de la galería') + '">' + I.trash + '</button>' : '') + '</div>' +
+    '<div class="bar"><button class="circ" id="bk" aria-label="Volver">' + I.back + '</button><span style="flex:1"></span>' +
+    (p0 && !sp ? '<button class="circ" id="gsh" aria-label="Guardar o compartir esta imagen">' + I.share + '</button>' : '') +
+    (p0 && (p0.id || sp) ? '<button class="circ" id="gdel" aria-label="' + (p0.is3d ? 'Quitar el modelo 3D' : p0.is360 ? 'Quitar la vista 360°' : 'Quitar esta imagen de la galería') + '">' + I.trash + '</button>' : '') + '</div>' +
     (pics.length > 1 ? '<span class="count">' + (sel + 1) + ' / ' + pics.length + '</span>' : '') +
-    (p0 && !p0.is3d && (!p0.cut || p0.rec.orig) ? '<button class="herobtn" id="hcut">' + (p0.cut ? 'Con fondo' : I.wand + 'Quitar fondo') + '</button>' : '') + '</div>' +
-    '<div class="gal" role="group" aria-label="Galería">' + pics.map((p, k) => '<button data-g="' + k + '" aria-label="' + (p.is3d ? 'Modelo 3D' : 'Imagen ' + (k + 1)) + '" aria-pressed="' + (k === sel) + '"' + (p.cut ? ' class="cut"' : p.is3d ? ' class="m3d"' : '') + '>' + (p.is3d ? '3D' : '<img alt="" src="' + blobUrl(p.tkey, p.thumb) + '">') + '</button>').join('') +
-    '<button class="add" id="gadd" aria-label="Añadir imágenes a la galería">' + I.plus + '</button></div>' +
+    (p0 && !sp && (!p0.cut || p0.rec.orig) ? '<button class="herobtn" id="hcut">' + (p0.cut ? 'Con fondo' : I.wand + 'Quitar fondo') + '</button>' : '') + '</div>' +
+    '<div class="gal" role="group" aria-label="Galería">' + pics.map((p, k) => '<button data-g="' + k + '" aria-label="' + (p.is3d ? 'Modelo 3D' : p.is360 ? 'Vista 360°' : 'Imagen ' + (k + 1)) + '" aria-pressed="' + (k === sel) + '"' + (p.cut ? ' class="cut"' : p.is3d || p.is360 ? ' class="m3d"' : '') + '>' + (p.is3d ? '3D' : p.is360 ? '360°' : '<img alt="" src="' + blobUrl(p.tkey, p.thumb) + '">') + '</button>').join('') +
+    '<button class="add" id="gadd" aria-label="Añadir a la galería">' + I.plus + '</button></div>' +
     '<div><div class="sub">' + esc(c ? c.name : '') + '</div><h1 style="margin:4px 0 0;font-size:28px;line-height:1.15;overflow-wrap:anywhere">' + esc(i.name || 'Sin nombre') + '</h1></div>' +
     '<div class="qrow"><div><b>Copias</b><span id="qt">' + qtyText(qtyOf(i)) + '</span></div>' + stepper(qtyOf(i), 'fq') + '</div>' +
     (facts.length ? '<div class="list">' + facts.map(([k, v]) => '<div><span>' + k + '</span><span>' + esc(v) + '</span></div>').join('') + '</div>' : '') +
@@ -604,22 +686,21 @@ async function showItem(id) {
     '<div class="dock"><div><button class="btn pri" id="ed">Editar</button><button class="btn sq dan" id="del" aria-label="Borrar">' + I.trash + '</button></div></div>';
   $('bk').onclick = () => goBack('c-' + i.collectionId);
   $('view').querySelectorAll('[data-g]').forEach(b => b.onclick = () => { curPic = +b.dataset.g; showItem(i.id); });
+  if ($('spin')) spinViewer($('spin'), spinUrls);
   if ($('gsh')) $('gsh').onclick = () => shareImage(p0.photo, (i.name || 'objeto') + (sel ? '-' + (sel + 1) : ''));
   if ($('hcut')) $('hcut').onclick = async () => { await toggleCut(i, p0.rec, p0.main); showItem(i.id); };
-  $('gadd').onclick = () => openSheet('<h2>Añadir a la galería</h2><div class="menu"><button class="btn" id="ga1">' + I.img + 'Imágenes</button><button class="btn" id="ga2">' + I.cube + (i.model ? 'Cambiar el modelo 3D' : 'Modelo 3D (archivo .glb)') + '</button><button class="btn" id="ga3">Cerrar</button></div><p class="sub">Un modelo 3D se puede girar 360°. Puedes crearlo escaneando el objeto con una app como Polycam o Luma y exportarlo en formato GLB.</p>', () => {
+  $('gadd').onclick = () => openSheet('<h2>Añadir a la galería</h2><div class="menu"><button class="btn" id="ga1">' + I.img + 'Imágenes</button><button class="btn" id="ga4">' + I.spin + (i.spin ? 'Rehacer la vista 360°' : 'Vista 360° (varias fotos)') + '</button><button class="btn" id="ga2">' + I.cube + (i.model ? 'Cambiar el modelo 3D' : 'Modelo 3D (archivo .glb)') + '</button><button class="btn" id="ga3">Cerrar</button></div>', () => {
     // El selector se abre en el mismo toque, como pide Safari.
     $('ga1').onclick = () => { galItem = i.id; $('fMore').click(); closeSheet(); };
     $('ga2').onclick = () => { galItem = i.id; $('f3d').click(); closeSheet(); };
+    $('ga4').onclick = () => spinSheet(i.id, true);
     $('ga3').onclick = closeSheet;
   });
-  if ($('gdel') && p0.is3d) $('gdel').onclick = async () => {
-    if (!(await confirmSheet('¿Quitar el modelo 3D?', 'Se borrará el modelo 3D de «' + (i.name || 'Sin nombre') + '». Las fotos no cambian.', 'Quitar'))) return;
-    delete i.model; i.updatedAt = now(); await store.putItem(i); curPic = 0; showItem(i.id);
-  };
-  else if ($('gdel')) $('gdel').onclick = async () => {
-    if (!(await confirmSheet('¿Quitar esta imagen?', 'Se borrará de la galería de «' + (i.name || 'Sin nombre') + '». La foto principal no cambia.', 'Quitar'))) return;
-    i.gallery = gal.filter(g => g.id !== p0.id); i.updatedAt = now();
-    await store.putItem(i); curPic = Math.max(0, sel - 1); showItem(i.id);
+  if ($('gdel')) $('gdel').onclick = async () => {
+    const what = p0.is3d ? 'el modelo 3D' : p0.is360 ? 'la vista 360°' : 'esta imagen';
+    if (!(await confirmSheet('¿Quitar ' + what + '?', 'Se borrará ' + what + ' de «' + (i.name || 'Sin nombre') + '». La foto principal no cambia.', 'Quitar'))) return;
+    if (p0.is3d) delete i.model; else if (p0.is360) delete i.spin; else i.gallery = gal.filter(g => g.id !== p0.id);
+    i.updatedAt = now(); await store.putItem(i); curPic = Math.max(0, sel - 1); showItem(i.id);
   };
   bindStepper($('fq'), qtyOf(i), async q => {
     Object.assign(i, withQty(q), { updatedAt: now() });
@@ -802,7 +883,7 @@ async function exportAll() {
   try {
     const cols = await store.cols(), items = await store.allItems();
     const out = { app: 'vitrina', version: 1, exportedAt: now(), collections: cols, items: [] };
-    for (const i of items) { const gallery = []; for (const g of i.gallery || []) gallery.push({ ...g, photo: await toData(g.photo), thumb: await toData(g.thumb), orig: g.orig ? { photo: await toData(g.orig.photo), thumb: await toData(g.orig.thumb) } : null }); out.items.push({ ...i, photo: await toData(i.photo), thumb: await toData(i.thumb), gallery, model: await toData(i.model), orig: i.orig ? { photo: await toData(i.orig.photo), thumb: await toData(i.orig.thumb) } : null }); }
+    for (const i of items) { const gallery = []; for (const g of i.gallery || []) gallery.push({ ...g, photo: await toData(g.photo), thumb: await toData(g.thumb), orig: g.orig ? { photo: await toData(g.orig.photo), thumb: await toData(g.orig.thumb) } : null }); out.items.push({ ...i, photo: await toData(i.photo), thumb: await toData(i.thumb), gallery, model: await toData(i.model), spin: i.spin ? await Promise.all(i.spin.map(toData)) : undefined, orig: i.orig ? { photo: await toData(i.orig.photo), thumb: await toData(i.orig.thumb) } : null }); }
     const blob = new Blob([JSON.stringify(out)], { type: 'application/json' });
     const name = 'vitrina-copia-' + new Date().toLocaleDateString('sv-SE') + '.json';
     const file = self.File ? new File([blob], name, { type: 'application/json' }) : null;
@@ -826,7 +907,7 @@ $('fImp').addEventListener('change', async e => {
     const data = JSON.parse(await f.text());
     if (data.app !== 'vitrina') throw new Error('formato');
     for (const c of data.collections || []) await store.putCol(c);
-    for (const i of data.items || []) await store.putItem({ ...i, photo: await fromData(i.photo), thumb: await fromData(i.thumb), orig: i.orig ? { photo: fromData(i.orig.photo), thumb: fromData(i.orig.thumb) } : null, gallery: (i.gallery || []).map(g => ({ ...g, photo: fromData(g.photo), thumb: fromData(g.thumb), orig: g.orig ? { photo: fromData(g.orig.photo), thumb: fromData(g.orig.thumb) } : null })), model: i.model ? fromData(i.model) : undefined });
+    for (const i of data.items || []) await store.putItem({ ...i, photo: await fromData(i.photo), thumb: await fromData(i.thumb), orig: i.orig ? { photo: fromData(i.orig.photo), thumb: fromData(i.orig.thumb) } : null, gallery: (i.gallery || []).map(g => ({ ...g, photo: fromData(g.photo), thumb: fromData(g.thumb), orig: g.orig ? { photo: fromData(g.orig.photo), thumb: fromData(g.orig.thumb) } : null })), model: i.model ? fromData(i.model) : undefined, spin: i.spin ? i.spin.map(fromData) : undefined });
     toast('Copia importada: ' + plural((data.items || []).length, 'objeto', 'objetos'));
     route();
   } catch (err) { console.error(err); toast('Ese archivo no es una copia de Vitrina'); }

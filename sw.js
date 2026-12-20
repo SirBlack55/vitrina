@@ -1,5 +1,5 @@
 // Service worker: guarda la app para que funcione sin conexión.
-const CACHE = 'vitrina-v10';
+const CACHE = 'vitrina-v11';
 const BG = 'vitrina-bg-1'; // quitafondos (grande): se guarda aparte y no se borra al actualizar la app
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
