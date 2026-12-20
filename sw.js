@@ -1,5 +1,5 @@
 // Service worker: guarda la app para que funcione sin conexión.
-const CACHE = 'vitrina-v5';
+const CACHE = 'vitrina-v7';
 const BG = 'vitrina-bg-1'; // quitafondos (grande): se guarda aparte y no se borra al actualizar la app
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
@@ -15,7 +15,7 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   // Archivos del quitafondos: no cambian nunca, así que primero la caché.
-  if (new URL(req.url).pathname.includes('/vendor/bg/')) {
+  if (new URL(req.url).pathname.includes('/vendor/')) {
     e.respondWith(caches.open(BG).then(c => c.match(req).then(hit => hit || fetch(req).then(res => {
       if (res.ok) c.put(req, res.clone());
       return res;
