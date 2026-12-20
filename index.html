@@ -312,11 +312,14 @@ async function processPhoto(file) {
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const urls = new Map();
+// Una URL por imagen que se reutiliza mientras la imagen no cambie. Cada lectura de la base de datos
+// devuelve un Blob nuevo con el mismo contenido: si se anulaba la URL anterior, Safari mostraba "?"
+// en miniaturas que aún la usaban. Ahora solo se cambia si cambia la imagen, y la vieja se anula más tarde.
 function blobUrl(key, blob) {
   if (!blob) return '';
   const old = urls.get(key);
-  if (old && old.b === blob) return old.u;
-  if (old) URL.revokeObjectURL(old.u);
+  if (old && (old.b === blob || (old.b.size === blob.size && old.b.type === blob.type))) return old.u;
+  if (old) setTimeout(() => URL.revokeObjectURL(old.u), 60000);
   const u = URL.createObjectURL(blob); urls.set(key, { b: blob, u }); return u;
 }
 function toast(msg) {
