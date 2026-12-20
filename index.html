@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Vitrina · Mis colecciones</title>
 <meta name="claude:search" content="Una app para guardar colecciones de objetos con foto, como latas o juguetes. Creas colecciones, añades cada objeto con una foto de la cámara o la galería, su nombre y notas, y los ves en una cuadrícula. Marca lo que tienes y lo que te falta. Funciona sin conexión y guarda todo en el dispositivo.">
-<meta name="theme-color" content="#e5322d">
+<meta name="theme-color" content="#e43a34">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -16,9 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800;900&display=swap">
 <style>
-:root{color-scheme:light;--red:#e5322d;--red2:#c4231f;--yel:#ffc93c;--bg:#ffffff;--ink:#16161a;--soft:#f3f1ee;--line:#e4e1dc;--mute:#6b6862;--card:#ffffff}
-:root[data-theme=dark]{color-scheme:dark;--bg:#121214;--ink:#f4f2ef;--soft:#1e1e22;--line:#2e2e33;--mute:#a19e98;--card:#1a1a1d;--red:#e43a34}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#121214;--ink:#f4f2ef;--soft:#1e1e22;--line:#2e2e33;--mute:#a19e98;--card:#1a1a1d;--red:#e43a34}}
+:root{color-scheme:dark;--red:#e43a34;--yel:#ffc93c;--blu:#5aa9ff;--bg:#111113;--ink:#f4f2ef;--soft:#1d1d21;--line:#2f2f35;--mute:#a19e98;--card:#19191c}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html{background:var(--red)}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;min-height:100vh;min-height:100dvh}
@@ -67,6 +65,7 @@ main{max-width:1240px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right
 .icard .sq img{width:100%;height:100%;object-fit:cover}
 .icard .sq .np{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:12px}
 .icard.miss .sq img{filter:grayscale(1) opacity(.45)}
+.icard .tag.dup{background:var(--blu)}
 .icard .tag{position:absolute;left:6px;top:6px;background:var(--yel);color:#16161a;font-size:12px;font-weight:800;padding:2px 7px;border-radius:6px}
 .icard span.n{font-size:14px;font-weight:600;line-height:1.2;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 
@@ -91,6 +90,16 @@ main{max-width:1240px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right
 .detail .notes{white-space:pre-wrap;font-size:17px;overflow-wrap:anywhere}
 .pill{display:inline-block;font-size:14px;font-weight:800;padding:4px 10px;border-radius:8px;background:var(--soft)}
 .pill.miss{background:var(--yel);color:#16161a}
+.pill.dup{background:var(--blu);color:#0b1626}
+.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,130px),1fr));gap:10px;margin:0}
+.facts div{background:var(--soft);border-radius:12px;padding:10px 12px}
+.facts dt{color:var(--mute);font-size:13px}
+.facts dd{margin:0;font-weight:700;font-size:17px;overflow-wrap:anywhere}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--soft);padding:4px;border-radius:14px}
+.seg button{height:44px;border:0;border-radius:10px;background:transparent;font-weight:700;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.sheet select{border:1.5px solid var(--line);border-radius:12px;padding:0 12px;height:48px;background:var(--card);font-size:16px;font-weight:400;width:100%;color:inherit}
 .mute{color:var(--mute);font-size:14px}
 
 .foot{margin-top:40px;padding:18px;border-radius:18px;background:var(--soft);display:grid;gap:10px}
@@ -103,7 +112,7 @@ main{max-width:1240px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right
 @media(min-width:600px){.scrim{align-items:center}.sheet{border-radius:22px}}
 .sheet h3{margin:0;font-size:22px;font-weight:900}
 .sheet label{display:grid;gap:6px;font-weight:700;font-size:15px}
-.sheet input[type=text],.sheet textarea{border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--card);font-size:16px;font-weight:400;width:100%}
+.sheet input[type=text],.sheet input[type=number],.sheet textarea{border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--card);font-size:16px;font-weight:400;width:100%}
 .sheet textarea{min-height:90px;resize:vertical}
 .pick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .prev{aspect-ratio:4/3;border-radius:16px;background:var(--soft);display:grid;place-items:center;overflow:hidden;color:var(--mute);font-size:14px}
@@ -228,6 +237,14 @@ function busy(on, msg) {
 }
 const COLORS = ['#e5322d', '#1f5fd6', '#0f8a5f', '#e07b00', '#7a3fc9', '#16161a'];
 const plural = (n, a, b) => n + ' ' + (n === 1 ? a : b);
+// Estado de cada objeto: 'have' (lo tengo), 'miss' (me falta), 'dup' (repetido).
+// Los objetos de la primera versión solo tenían missing: true/false.
+const st = i => i.status || (i.missing ? 'miss' : 'have');
+const ST = { have: 'Lo tengo', miss: 'Me falta', dup: 'Repetido' };
+const CONDS = ['Nuevo', 'Como nuevo', 'Bueno', 'Usado', 'Dañado'];
+const money = v => (v == null || v === '') ? '' : Number(v).toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
+const counts = its => { const n = { have: 0, miss: 0, dup: 0 }; its.forEach(i => n[st(i)]++); return n; };
+const summary = (n, long) => plural(n.have + n.dup, 'objeto', 'objetos') + (n.dup ? ' · ' + plural(n.dup, 'repetido', 'repetidos') : '') + (n.miss ? (long ? ' · te faltan ' : ' · faltan ') + n.miss : '');
 
 let sheetEl = null;
 function openSheet(html, onMount) {
@@ -280,15 +297,14 @@ async function showHome() {
   cols.sort((a, b) => a.createdAt < b.createdAt ? -1 : 1);
   const by = {}; items.forEach(i => (by[i.collectionId] = by[i.collectionId] || []).push(i));
   chrome('Vitrina', null, null, cols.length ? { label: 'Colección', fn: () => colForm() } : null);
-  const total = items.filter(i => !i.missing).length;
+  const total = items.filter(i => st(i) !== 'miss').length;
   const card = c => {
     const its = (by[c.id] || []).slice().sort((a, b) => a.createdAt < b.createdAt ? 1 : -1);
-    const ph = its.filter(i => i.thumb && !i.missing).slice(0, 4);
-    const miss = its.filter(i => i.missing).length;
+    const ph = its.filter(i => i.thumb && st(i) !== 'miss').slice(0, 4);
     const cover = ph.length
       ? '<div class="cover' + (ph.length < 4 ? ' one' : '') + '">' + (ph.length < 4 ? ph.slice(0, 1) : ph).map(i => '<img alt="" src="' + blobUrl('t' + i.id, i.thumb) + '">').join('') + '</div>'
       : '<div class="cover one"><div class="ph">Sin fotos todavía</div></div>';
-    return '<button class="ccard" style="--c:' + esc(c.color) + '" data-c="' + esc(c.id) + '">' + cover + '<div class="meta"><strong>' + esc(c.name) + '</strong><small>' + plural(its.length - miss, 'objeto', 'objetos') + (miss ? ' · faltan ' + miss : '') + '</small></div></button>';
+    return '<button class="ccard" style="--c:' + esc(c.color) + '" data-c="' + esc(c.id) + '">' + cover + '<div class="meta"><strong>' + esc(c.name) + '</strong><small>' + summary(counts(its)) + '</small></div></button>';
   };
   $('view').innerHTML =
     '<section class="hero"><h2>Mis colecciones</h2><p>' + (cols.length ? '<b>' + plural(cols.length, 'colección', 'colecciones') + '</b> · ' + plural(total, 'objeto', 'objetos') + ' guardados' : 'Empieza creando tu primera colección: latas, juguetes, cromos…') + '</p></section>' +
@@ -304,12 +320,11 @@ async function showCollection(id) {
   const c = await store.col(id);
   if (!c) { location.hash = ''; return; }
   const items = (await store.items(id)).sort((a, b) => a.createdAt < b.createdAt ? 1 : -1);
-  const miss = items.filter(i => i.missing).length;
-  chrome(c.name, '#', () => colMenu(c), { label: 'Añadir', fn: () => itemForm(c) });
+    chrome(c.name, '#', () => colMenu(c), { label: 'Añadir', fn: () => itemForm(c) });
   $('view').innerHTML =
-    '<section class="chead" style="--c:' + esc(c.color) + '"><h2>' + esc(c.name) + '</h2><p>' + plural(items.length - miss, 'objeto', 'objetos') + (miss ? ' · te faltan ' + miss : '') + '</p></section>' +
-    (items.length ? '<div class="bar"><input class="search" id="q" type="search" placeholder="Buscar por nombre o nota" aria-label="Buscar" value="' + esc(state.q) + '">' +
-      [['all', 'Todos'], ['have', 'Tengo'], ['miss', 'Me faltan']].map(([k, l]) => '<button class="chip" data-f="' + k + '" aria-pressed="' + (state.filter === k) + '">' + l + '</button>').join('') + '</div><div class="grid-i" id="gi"></div>'
+    '<section class="chead" style="--c:' + esc(c.color) + '"><h2>' + esc(c.name) + '</h2><p>' + summary(counts(items), true) + '</p></section>' +
+    (items.length ? '<div class="bar"><input class="search" id="q" type="search" placeholder="Buscar por nombre, país, año…" aria-label="Buscar" value="' + esc(state.q) + '">' +
+      [['all', 'Todos'], ['have', 'Tengo'], ['miss', 'Me faltan'], ['dup', 'Repetidos']].map(([k, l]) => '<button class="chip" data-f="' + k + '" aria-pressed="' + (state.filter === k) + '">' + l + '</button>').join('') + '</div><div class="grid-i" id="gi"></div>'
       : '<div class="empty"><h3>Aún no hay nada aquí</h3><p>Haz una foto a tu primer objeto o elige una de la galería.</p><div class="row"><button class="btn pri" id="e1">Hacer foto</button><button class="btn" id="e2">Elegir de la galería</button></div></div>');
   if (!items.length) {
     $('e1').onclick = () => itemForm(c, null, 'cam');
@@ -318,9 +333,9 @@ async function showCollection(id) {
   }
   const draw = () => {
     const q = state.q.trim().toLowerCase();
-    const list = items.filter(i => (state.filter === 'all' || (state.filter === 'miss') === !!i.missing) && (!q || (i.name + ' ' + (i.notes || '')).toLowerCase().includes(q)));
+    const list = items.filter(i => (state.filter === 'all' || state.filter === st(i)) && (!q || [i.name, i.notes, i.country, i.year, i.size, i.condition].join(' ').toLowerCase().includes(q)));
     $('gi').innerHTML = list.length ? list.map(i =>
-      '<button class="icard' + (i.missing ? ' miss' : '') + '" data-i="' + esc(i.id) + '"><div class="sq">' + (i.thumb ? '<img loading="lazy" alt="" src="' + blobUrl('t' + i.id, i.thumb) + '">' : '<div class="np">Sin foto</div>') + (i.missing ? '<span class="tag">Falta</span>' : '') + '</div><span class="n">' + esc(i.name || 'Sin nombre') + '</span></button>').join('')
+      '<button class="icard' + (st(i) === 'miss' ? ' miss' : '') + '" data-i="' + esc(i.id) + '"><div class="sq">' + (i.thumb ? '<img loading="lazy" alt="" src="' + blobUrl('t' + i.id, i.thumb) + '">' : '<div class="np">Sin foto</div>') + (st(i) === 'miss' ? '<span class="tag">Falta</span>' : st(i) === 'dup' ? '<span class="tag dup">Repe</span>' : '') + '</div><span class="n">' + esc(i.name || 'Sin nombre') + '</span></button>').join('')
       : '<p class="mute" style="grid-column:1/-1">No hay objetos con ese filtro.</p>';
     $('gi').querySelectorAll('[data-i]').forEach(b => b.onclick = () => location.hash = 'i-' + b.dataset.i);
   };
@@ -339,8 +354,10 @@ async function showItem(id) {
   const c = await store.col(i.collectionId);
   chrome(c ? c.name : 'Objeto', 'c-' + i.collectionId, null, null);
   const d = new Date(i.createdAt);
+  const facts = [['Año', i.year], ['País', i.country], ['Tamaño', i.size], ['Estado físico', i.condition], ['Precio', money(i.price)]].filter(f => f[1] !== undefined && f[1] !== null && f[1] !== '');
   $('view').innerHTML = '<div class="detail"><div class="big">' + (i.photo ? '<img alt="' + esc(i.name) + '" src="' + blobUrl('p' + i.id, i.photo) + '">' : '<div class="prev" style="height:100%">Sin foto</div>') + '</div>' +
-    '<div style="display:grid;gap:12px"><div><span class="pill' + (i.missing ? ' miss' : '') + '">' + (i.missing ? 'Me falta' : 'Lo tengo') + '</span></div><h2>' + esc(i.name || 'Sin nombre') + '</h2>' +
+    '<div style="display:grid;gap:12px"><div><span class="pill ' + st(i) + '">' + ST[st(i)] + '</span></div><h2>' + esc(i.name || 'Sin nombre') + '</h2>' +
+    (facts.length ? '<dl class="facts">' + facts.map(([k, v]) => '<div><dt>' + k + '</dt><dd>' + esc(v) + '</dd></div>').join('') + '</dl>' : '') +
     (i.notes ? '<div class="notes">' + esc(i.notes) + '</div>' : '<p class="mute">Sin notas.</p>') +
     '<p class="mute">Añadido el ' + d.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }) + (c ? ' en ' + esc(c.name) : '') + '</p>' +
     '<div class="acts" style="justify-content:flex-start"><button class="btn pri" id="ed">Editar</button><button class="btn dan" id="del">Borrar</button></div></div></div>';
@@ -387,24 +404,33 @@ function colMenu(c) {
 let pending = null; // foto elegida en el formulario abierto
 function itemForm(c, it, start) {
   pending = it ? { photo: it.photo, thumb: it.thumb } : null;
+  let status = it ? st(it) : 'have';
   openSheet('<h3>' + (it ? 'Editar objeto' : 'Nuevo objeto') + '</h3>' +
     '<div class="prev" id="pv">' + (pending && pending.photo ? '<img alt="" src="' + blobUrl('p' + it.id, it.photo) + '">' : 'Añade una foto') + '</div>' +
     '<div class="pick"><button class="btn yel" id="pc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Cámara</button><button class="btn" id="pg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 16l5-5 5 5 3-3 5 5"/></svg>Galería</button></div>' +
     '<label>Nombre<input type="text" id="in" maxlength="80" placeholder="Ej.: Edición verano 2019" value="' + esc(it ? it.name : '') + '"></label>' +
     '<label>Notas<textarea id="io" maxlength="2000" placeholder="Dónde lo conseguiste, estado, detalles…">' + esc(it ? it.notes : '') + '</textarea></label>' +
-    '<label class="tog"><input type="checkbox" id="im"' + (it && it.missing ? ' checked' : '') + '> Me falta (aún no lo tengo)</label>' +
+    '<div class="seg" role="group" aria-label="Estado">' + Object.keys(ST).map(k => '<button type="button" data-s="' + k + '" aria-pressed="' + (k === status) + '">' + (k === 'have' ? 'Tengo' : k === 'miss' ? 'Me falta' : 'Repetido') + '</button>').join('') + '</div>' +
+    '<div class="two"><label>Año<input type="number" id="iy" inputmode="numeric" min="1800" max="2100" placeholder="2019" value="' + esc(it && it.year != null ? it.year : '') + '"></label>' +
+    '<label>País<input type="text" id="ic" maxlength="40" placeholder="España" value="' + esc(it ? it.country || '' : '') + '"></label>' +
+    '<label>Tamaño<input type="text" id="iz" maxlength="30" placeholder="25 cl" value="' + esc(it ? it.size || '' : '') + '"></label>' +
+    '<label>Estado físico<select id="ik"><option value="">—</option>' + CONDS.map(k => '<option' + (it && it.condition === k ? ' selected' : '') + '>' + k + '</option>').join('') + '</select></label>' +
+    '<label>Precio (€)<input type="number" id="ip" inputmode="decimal" min="0" step="0.01" placeholder="0,00" value="' + esc(it && it.price != null ? it.price : '') + '"></label></div>' +
     '<p class="err hide" id="ierr">Añade al menos una foto o un nombre.</p>' +
-    '<div class="acts"><button class="btn" id="ix">Cancelar</button><button class="btn pri" id="is">Guardar</button></div>', () => {
+    '<div class="acts"><button class="btn" id="ix">Cancelar</button><button class="btn pri" id="is">Guardar</button></div>', s => {
+    s.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { status = b.dataset.s; s.querySelectorAll('[data-s]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
     $('pc').onclick = () => $('fCam').click();
     $('pg').onclick = () => $('fGal').click();
     $('ix').onclick = closeSheet;
     $('is').onclick = async () => {
-      const name = $('in').value.trim(), notes = $('io').value.trim(), missing = $('im').checked;
+      const name = $('in').value.trim(), notes = $('io').value.trim(), missing = status === 'miss';
+      const yv = parseInt($('iy').value, 10), pv = parseFloat(String($('ip').value).replace(',', '.'));
+      const extra = { status, year: isNaN(yv) ? null : yv, country: $('ic').value.trim(), size: $('iz').value.trim(), condition: $('ik').value, price: isNaN(pv) ? null : Math.round(pv * 100) / 100 };
       if (!name && !(pending && pending.photo)) { $('ierr').classList.remove('hide'); return; }
       busy(true);
       try {
-        const rec = it ? { ...it, name, notes, missing, photo: pending ? pending.photo : null, thumb: pending ? pending.thumb : null, updatedAt: now() }
-          : { id: uid(), collectionId: c.id, name, notes, missing, photo: pending ? pending.photo : null, thumb: pending ? pending.thumb : null, price: null, barcode: null, createdAt: now(), updatedAt: now() };
+        const rec = it ? { ...it, ...extra, name, notes, missing, photo: pending ? pending.photo : null, thumb: pending ? pending.thumb : null, updatedAt: now() }
+          : { id: uid(), collectionId: c.id, ...extra, name, notes, missing, photo: pending ? pending.photo : null, thumb: pending ? pending.thumb : null, barcode: null, createdAt: now(), updatedAt: now() };
         await store.putItem(rec);
         await store.putCol({ ...c, updatedAt: now() });
         askPersist(); closeSheet(); toast(it ? 'Cambios guardados' : 'Objeto añadido');
