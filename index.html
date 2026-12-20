@@ -113,7 +113,7 @@ main{max-width:980px;margin:0 auto;padding:calc(var(--sa-t) + 14px) max(20px,env
 .hero{margin:calc(-1 * (var(--sa-t) + 14px)) -20px 0;height:min(62vh,420px);background:var(--card);position:relative;display:grid;place-items:center;overflow:hidden}
 .hero .bg{position:absolute;inset:-20px;background-size:cover;background-position:center;filter:blur(24px) brightness(.45)}
 .hero img.main{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-.hero .bar{position:absolute;top:calc(var(--sa-t) + 14px);left:20px;right:20px;display:flex;justify-content:space-between;z-index:2}
+.hero .bar{position:absolute;top:calc(var(--sa-t) + 14px);left:20px;right:20px;display:flex;gap:10px;z-index:2}
 .hero .none{color:var(--mute);display:grid;gap:8px;justify-items:center}
 .hero .none svg{width:44px;height:44px}
 .hero .count{position:absolute;right:16px;bottom:14px;z-index:2;background:rgba(15,16,19,.75);font-size:13px;font-weight:600;padding:3px 10px;border-radius:10px}
@@ -344,6 +344,7 @@ const I = {
   img: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M3 17l5-4 4 3 3-2 6 4"/></svg>',
   wand: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20L15 9M14 4v3M19 9h-3M17.5 5.5l-2 2M9 4l.6 1.4L11 6l-1.4.6L9 8l-.6-1.4L7 6l1.4-.6zM19 14l.6 1.4L21 16l-1.4.6L19 18l-.6-1.4L17 16l1.4-.6z"/></svg>',
   cube: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg>',
+  share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 14v6h14v-6"/></svg>',
   trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>'
 };
 const COLORS = ['#1F3FD6', '#F2B12E', '#E2453C', '#3FB57A', '#7B5CD6', '#2E7BE0', '#F49A7A', '#2C2E6B'];
@@ -560,6 +561,20 @@ $('f3d').addEventListener('change', async e => {
   busy(false);
   if (location.hash === '#i-' + id) showItem(id);
 });
+// Guardar o compartir una imagen (por ejemplo, sin fondo, para subirla a una web que hace modelos 3D).
+async function shareImage(blob, base) {
+  // Muchas webs de 3D no aceptan WebP: se pasa a PNG conservando la transparencia.
+  if (blob.type === 'image/webp') { const im = await loadImg(blob); blob = await shrink(im, 4096, 1, 'image/png'); }
+  const ext = blob.type === 'image/webp' ? 'webp' : blob.type === 'image/png' ? 'png' : 'jpg';
+  const name = base.replace(/[^\w\-áéíóúñü ]+/gi, '').trim().replace(/\s+/g, '-') + '.' + ext;
+  const file = self.File ? new File([blob], name, { type: blob.type }) : null;
+  if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); } catch (e) {}
+    return;
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
 async function showItem(id) {
   const i = await store.item(id);
   if (!i) { location.hash = ''; return; }
@@ -576,7 +591,7 @@ async function showItem(id) {
     '<div class="hero' + (p0 && (p0.cut || p0.is3d) ? ' cut' : '') + '">' +
     (p0 && p0.is3d ? '<model-viewer src="' + blobUrl('m' + i.id, i.model) + '" alt="Modelo 3D de ' + esc(i.name) + '" camera-controls auto-rotate auto-rotate-delay="0" rotation-per-second="20deg" interaction-prompt="none" touch-action="pan-y" shadow-intensity="1" exposure="1.05"></model-viewer><span class="hint3d">Arrastra para girar</span>'
       : pu ? (p0.cut ? '' : '<div class="bg" style="background-image:url(' + pu + ')"></div>') + '<img class="main" alt="' + esc(i.name) + '" src="' + pu + '">' : '<div class="none">' + I.img + '<span>Sin foto</span></div>') +
-    '<div class="bar"><button class="circ" id="bk" aria-label="Volver">' + I.back + '</button>' + (p0 && (p0.id || p0.is3d) ? '<button class="circ" id="gdel" aria-label="' + (p0.is3d ? 'Quitar el modelo 3D' : 'Quitar esta imagen de la galería') + '">' + I.trash + '</button>' : '') + '</div>' +
+    '<div class="bar"><button class="circ" id="bk" aria-label="Volver">' + I.back + '</button>' + '<span style="flex:1"></span>' + (p0 && !p0.is3d ? '<button class="circ" id="gsh" aria-label="Guardar o compartir esta imagen">' + I.share + '</button>' : '') + (p0 && (p0.id || p0.is3d) ? '<button class="circ" id="gdel" aria-label="' + (p0.is3d ? 'Quitar el modelo 3D' : 'Quitar esta imagen de la galería') + '">' + I.trash + '</button>' : '') + '</div>' +
     (pics.length > 1 ? '<span class="count">' + (sel + 1) + ' / ' + pics.length + '</span>' : '') +
     (p0 && !p0.is3d && (!p0.cut || p0.rec.orig) ? '<button class="herobtn" id="hcut">' + (p0.cut ? 'Con fondo' : I.wand + 'Quitar fondo') + '</button>' : '') + '</div>' +
     '<div class="gal" role="group" aria-label="Galería">' + pics.map((p, k) => '<button data-g="' + k + '" aria-label="' + (p.is3d ? 'Modelo 3D' : 'Imagen ' + (k + 1)) + '" aria-pressed="' + (k === sel) + '"' + (p.cut ? ' class="cut"' : p.is3d ? ' class="m3d"' : '') + '>' + (p.is3d ? '3D' : '<img alt="" src="' + blobUrl(p.tkey, p.thumb) + '">') + '</button>').join('') +
@@ -589,6 +604,7 @@ async function showItem(id) {
     '<div class="dock"><div><button class="btn pri" id="ed">Editar</button><button class="btn sq dan" id="del" aria-label="Borrar">' + I.trash + '</button></div></div>';
   $('bk').onclick = () => goBack('c-' + i.collectionId);
   $('view').querySelectorAll('[data-g]').forEach(b => b.onclick = () => { curPic = +b.dataset.g; showItem(i.id); });
+  if ($('gsh')) $('gsh').onclick = () => shareImage(p0.photo, (i.name || 'objeto') + (sel ? '-' + (sel + 1) : ''));
   if ($('hcut')) $('hcut').onclick = async () => { await toggleCut(i, p0.rec, p0.main); showItem(i.id); };
   $('gadd').onclick = () => openSheet('<h2>Añadir a la galería</h2><div class="menu"><button class="btn" id="ga1">' + I.img + 'Imágenes</button><button class="btn" id="ga2">' + I.cube + (i.model ? 'Cambiar el modelo 3D' : 'Modelo 3D (archivo .glb)') + '</button><button class="btn" id="ga3">Cerrar</button></div><p class="sub">Un modelo 3D se puede girar 360°. Puedes crearlo escaneando el objeto con una app como Polycam o Luma y exportarlo en formato GLB.</p>', () => {
     // El selector se abre en el mismo toque, como pide Safari.
