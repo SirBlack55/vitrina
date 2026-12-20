@@ -1,5 +1,6 @@
 // Service worker: guarda la app para que funcione sin conexión.
-const CACHE = 'vitrina-v3';
+const CACHE = 'vitrina-v4';
+const BG = 'vitrina-bg-1'; // quitafondos (grande): se guarda aparte y no se borra al actualizar la app
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -7,13 +8,21 @@ self.addEventListener('install', e => {
 });
 
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== BG).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
-// Red primero para la app (así recibe actualizaciones), caché si no hay conexión.
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
+  // Archivos del quitafondos: no cambian nunca, así que primero la caché.
+  if (new URL(req.url).pathname.includes('/vendor/bg/')) {
+    e.respondWith(caches.open(BG).then(c => c.match(req).then(hit => hit || fetch(req).then(res => {
+      if (res.ok) c.put(req, res.clone());
+      return res;
+    }))));
+    return;
+  }
+  // Resto: red primero (así llegan las actualizaciones), caché si no hay conexión.
   e.respondWith(
     fetch(req).then(res => {
       if (res.ok || res.type === 'opaque') {

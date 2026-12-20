@@ -74,7 +74,17 @@ main{max-width:980px;margin:0 auto;padding:calc(var(--sa-t) + 14px) max(20px,env
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(30%,120px),1fr));gap:10px}
 .icard{display:flex;flex-direction:column;gap:4px;padding:6px 6px 10px;border-radius:16px;border:2px solid var(--card);background:var(--card);text-align:center;color:var(--ink)}
 .icard .ph{aspect-ratio:1;border-radius:11px;overflow:hidden;background:var(--card2);position:relative;display:grid;place-items:center;color:var(--mute)}
-.icard .ph img{width:100%;height:100%;object-fit:cover}
+.icard .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.icard .ph.cut{background:radial-gradient(circle at 50% 45%,#30323a,var(--card2) 70%)}
+.icard .ph.cut img{object-fit:contain;padding:8%;filter:drop-shadow(0 4px 6px rgba(0,0,0,.45))}
+.banner img.cut{object-fit:contain;border-radius:0;box-shadow:none;filter:drop-shadow(0 6px 10px rgba(0,0,0,.4))}
+.hero.cut{background:radial-gradient(circle at 50% 45%,#2c2e36,var(--bg) 75%)}
+.hero.cut img.main{padding:calc(var(--sa-t) + 70px) 10% 24px;filter:drop-shadow(0 14px 24px rgba(0,0,0,.55))}
+.photo.has.cut{background:radial-gradient(circle at 50% 45%,#30323a,var(--card) 70%)}
+.photo.has.cut img{padding:12px}
+.tog{display:flex;gap:12px;align-items:flex-start;font-size:15px;font-weight:600;background:var(--card);border-radius:14px;padding:14px}
+.tog input{width:24px;height:24px;flex:none;accent-color:var(--blue);margin:0}
+.tog em{display:block;font-style:normal;font-weight:400;font-size:13px;color:var(--mute);margin-top:4px}
 .icard .ph svg{width:26px;height:26px}
 .icard .n{font-size:12px;font-weight:600;line-height:1.25;margin-top:2px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .icard .s{font-size:11px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -102,7 +112,7 @@ main{max-width:980px;margin:0 auto;padding:calc(var(--sa-t) + 14px) max(20px,env
 /* ficha */
 .hero{margin:calc(-1 * (var(--sa-t) + 14px)) -20px 0;height:min(62vh,420px);background:var(--card);position:relative;display:grid;place-items:center;overflow:hidden}
 .hero .bg{position:absolute;inset:-20px;background-size:cover;background-position:center;filter:blur(24px) brightness(.45)}
-.hero img.main{position:relative;max-width:100%;max-height:100%;object-fit:contain}
+.hero img.main{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .hero .bar{position:absolute;top:calc(var(--sa-t) + 14px);left:20px;right:20px;display:flex;justify-content:space-between;z-index:2}
 .hero .none{color:var(--mute);display:grid;gap:8px;justify-items:center}
 .hero .none svg{width:44px;height:44px}
@@ -146,8 +156,9 @@ main{max-width:980px;margin:0 auto;padding:calc(var(--sa-t) + 14px) max(20px,env
 .photo>svg{width:40px;height:40px;color:var(--mute)}
 .photo.has{border:0;background:var(--card);padding:0;position:relative;overflow:hidden}
 .photo.has img{width:100%;height:100%;object-fit:contain}
-.photo.has .over{position:absolute;left:12px;right:12px;bottom:12px;display:flex;justify-content:space-between;gap:8px}
-.photo.has .over .btn{height:40px;font-size:14px;background:rgba(30,31,37,.92)}
+.photo.has .over{position:absolute;left:12px;right:12px;bottom:12px;display:flex;justify-content:flex-start;gap:8px}
+.photo.has .over .btn{height:42px;min-width:42px;padding:0 12px;font-size:14px;background:rgba(30,31,37,.92)}
+.photo.has .over .btn:last-child:not([data-p]){margin-inline-start:auto;background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .sw{display:flex;gap:10px;flex-wrap:wrap}
 .sw button{width:44px;height:44px;border-radius:50%;border:3px solid transparent;background:var(--c)}
 .sw button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 3px var(--bg)}
@@ -229,13 +240,44 @@ function loadImg(blob) {
     im.src = u;
   });
 }
-async function shrink(im, max, q) {
-  const w = im.naturalWidth, h = im.naturalHeight, k = Math.min(1, max / Math.max(w, h));
+async function shrink(im, max, q, type, crop) {
+  const r = crop || { x: 0, y: 0, w: im.naturalWidth || im.width, h: im.naturalHeight || im.height };
+  const k = Math.min(1, max / Math.max(r.w, r.h));
   const c = document.createElement('canvas');
-  c.width = Math.round(w * k); c.height = Math.round(h * k);
-  c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
-  return new Promise(ok => c.toBlob(ok, 'image/jpeg', q));
+  c.width = Math.max(1, Math.round(r.w * k)); c.height = Math.max(1, Math.round(r.h * k));
+  c.getContext('2d').drawImage(im, r.x, r.y, r.w, r.h, 0, 0, c.width, c.height);
+  return new Promise(ok => c.toBlob(ok, type || 'image/jpeg', q));
 }
+
+/* ---------- Quitar el fondo (en el propio móvil, sin servidor) ----------
+   Usa @imgly/background-removal 1.4.5 (licencia AGPL-3.0) y su modelo pequeño,
+   guardados en vendor/bg/. La primera vez descarga unos 55 MB; luego queda en caché. */
+let bgLib = null;
+const alphaType = (() => { try { const c = document.createElement('canvas'); c.width = c.height = 1; return c.toDataURL('image/webp').startsWith('data:image/webp') ? 'image/webp' : 'image/png'; } catch (e) { return 'image/png'; } })();
+async function cutout(blob, onProgress) {
+  bgLib = bgLib || await import('./vendor/bg/bg.mjs');
+  const png = await bgLib.removeBackground(blob, {
+    publicPath: new URL('vendor/bg/data/', location.href).href,
+    model: 'small',
+    output: { format: 'image/png' },
+    progress: onProgress
+  });
+  const im = await loadImg(png);
+  const w = im.naturalWidth, h = im.naturalHeight;
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+  const a = g.getImageData(0, 0, w, h).data;
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) {
+    if (a[(y * w + x) * 4 + 3] > 24) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  }
+  if (x1 < 0) throw new Error('No se encontró ningún objeto');
+  const pad = Math.round(Math.max(x1 - x0, y1 - y0) * 0.05);
+  const crop = { x: Math.max(0, x0 - pad), y: Math.max(0, y0 - pad) };
+  crop.w = Math.min(w, x1 + pad + 2) - crop.x; crop.h = Math.min(h, y1 + pad + 2) - crop.y;
+  return { photo: await shrink(c, 1600, 0.9, alphaType, crop), thumb: await shrink(c, 420, 0.85, alphaType, crop), cut: true };
+}
+const autoBg = () => { try { return localStorage.getItem('vit-autobg') !== '0'; } catch (e) { return true; } };
 async function processPhoto(file) {
   const im = await loadImg(file);
   return { photo: await shrink(im, 1600, 0.85), thumb: await shrink(im, 420, 0.78) };
@@ -260,7 +302,8 @@ function toast(msg) {
 }
 function busy(on, msg) {
   let b = $('busy');
-  if (on && !b) { b = document.createElement('div'); b.id = 'busy'; b.className = 'busy'; b.textContent = msg || 'Guardando…'; document.body.appendChild(b); }
+  if (on && !b) { b = document.createElement('div'); b.id = 'busy'; b.className = 'busy'; document.body.appendChild(b); }
+  if (on) b.textContent = msg || 'Guardando…';
   if (!on && b) b.remove();
 }
 const I = {
@@ -272,6 +315,7 @@ const I = {
   plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
   cam: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
   img: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M3 17l5-4 4 3 3-2 6 4"/></svg>',
+  wand: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20L15 9M14 4v3M19 9h-3M17.5 5.5l-2 2M9 4l.6 1.4L11 6l-1.4.6L9 8l-.6-1.4L7 6l1.4-.6zM19 14l.6 1.4L21 16l-1.4.6L19 18l-.6-1.4L17 16l1.4-.6z"/></svg>',
   trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>'
 };
 const COLORS = ['#1F3FD6', '#F2B12E', '#E2453C', '#3FB57A', '#7B5CD6', '#2E7BE0', '#F49A7A', '#2C2E6B'];
@@ -319,7 +363,7 @@ function fab(html, fn, round) {
   if (html) { f.innerHTML = html; f.onclick = fn; f.setAttribute('aria-label', f.textContent.trim() || 'Añadir'); }
 }
 const itemCard = (i, colName) =>
-  '<button class="icard' + (st(i) === 'miss' ? ' miss' : '') + '" data-i="' + esc(i.id) + '"><div class="ph">' +
+  '<button class="icard' + (st(i) === 'miss' ? ' miss' : '') + '" data-i="' + esc(i.id) + '"><div class="ph' + (i.cutout ? ' cut' : '') + '">' +
   (i.thumb ? '<img loading="lazy" alt="" src="' + blobUrl('t' + i.id, i.thumb) + '">' : I.img) +
   (st(i) === 'dup' ? '<span class="badge">×2</span>' : '') + '</div>' +
   '<span class="n">' + esc(i.name || 'Sin nombre') + '</span>' +
@@ -359,7 +403,7 @@ async function showHome() {
     const sub = last ? 'Última añadida: ' + (last.name || 'sin nombre') + ' · ' + ago(last.createdAt) : 'Todavía vacía';
     const extra = [n.dup ? plural(n.dup, 'repetido', 'repetidos') : '', n.miss ? 'faltan ' + n.miss : ''].filter(Boolean).join(' · ');
     return '<button class="ccard" data-c="' + esc(c.id) + '"><div class="banner" style="--c:' + esc(c.color) + '">' +
-      (ph.length ? ph.map(i => '<img alt="" src="' + blobUrl('t' + i.id, i.thumb) + '">').join('') : '<span class="ph">' + I.img + '</span>') +
+      (ph.length ? ph.map(i => '<img alt=""' + (i.cutout ? ' class="cut"' : '') + ' src="' + blobUrl('t' + i.id, i.thumb) + '">').join('') : '<span class="ph">' + I.img + '</span>') +
       '</div><div class="cbody"><div class="crow"><h3>' + esc(c.name) + '</h3><span>' + right + '</span></div>' + prog(n, c.total) +
       '<div class="sub">' + esc(sub) + (extra ? ' · ' + extra : '') + '</div></div></button>';
   };
@@ -432,7 +476,7 @@ async function showItem(id) {
   const facts = [['Año', i.year], ['País', i.country], ['Tamaño', i.size], ['Estado físico', i.condition], ['Precio pagado', money(i.price)]].filter(f => f[1] !== undefined && f[1] !== null && f[1] !== '');
   const pu = i.photo ? blobUrl('p' + i.id, i.photo) : '';
   $('view').innerHTML =
-    '<div class="hero">' + (pu ? '<div class="bg" style="background-image:url(' + pu + ')"></div><img class="main" alt="' + esc(i.name) + '" src="' + pu + '">' : '<div class="none">' + I.img + '<span>Sin foto</span></div>') +
+    '<div class="hero' + (i.cutout ? ' cut' : '') + '">' + (pu ? (i.cutout ? '' : '<div class="bg" style="background-image:url(' + pu + ')"></div>') + '<img class="main" alt="' + esc(i.name) + '" src="' + pu + '">' : '<div class="none">' + I.img + '<span>Sin foto</span></div>') +
     '<div class="bar"><button class="circ" id="bk" aria-label="Volver">' + I.back + '</button></div></div>' +
     '<div><div class="sub">' + esc(c ? c.name : '') + '</div><h1 style="margin:4px 0 0;font-size:28px;line-height:1.15;overflow-wrap:anywhere">' + esc(i.name || 'Sin nombre') + '</h1></div>' +
     '<div class="seg" role="group" aria-label="Estado">' + Object.keys(ST).map(k => '<button data-s="' + k + '" aria-pressed="' + (st(i) === k) + '">' + (k === 'dup' ? 'Repetido ×2' : ST[k]) + '</button>').join('') + '</div>' +
@@ -492,10 +536,12 @@ function colMenu(c) {
 
 function settings() {
   openSheet('<h2>Ajustes</h2><p class="sub" style="font-size:15px">Todo se guarda solo en este dispositivo. Exporta una copia de vez en cuando para no perder tus fotos si cambias de móvil o borras los datos del navegador.</p>' +
+    '<label class="tog"><input type="checkbox" id="abg"' + (autoBg() ? ' checked' : '') + '><span>Quitar el fondo de las fotos automáticamente<em>La primera vez descarga unos 55 MB (mejor con wifi). Después funciona sin conexión.</em></span></label>' +
     '<div class="menu"><button class="btn" id="exp">Exportar copia de seguridad</button><button class="btn" id="imp">Importar copia</button><button class="btn" id="sx">Cerrar</button></div>', () => {
     $('exp').onclick = () => { closeSheet(); exportAll(); };
     $('imp').onclick = () => { closeSheet(); $('fImp').click(); };
     $('sx').onclick = closeSheet;
+    $('abg').onchange = e => { try { localStorage.setItem('vit-autobg', e.target.checked ? '1' : '0'); } catch (err) {} };
   });
 }
 
@@ -506,7 +552,7 @@ async function itemForm(c, it) {
   if (!cols.length) return colForm();
   let colId = c ? c.id : cols[0].id;
   let status = it ? st(it) : 'have';
-  pending = it ? { photo: it.photo, thumb: it.thumb } : null;
+  pending = it ? { photo: it.photo, thumb: it.thumb, cut: !!it.cutout } : null;
   const v = k => esc(it && it[k] != null ? it[k] : '');
   openSheet(
     '<div class="fhead"><button class="circ" id="ix" aria-label="Cerrar">' + I.close + '</button><h2>' + (it ? 'Editar objeto' : 'Añadir objeto') + '</h2></div>' +
@@ -530,7 +576,7 @@ async function itemForm(c, it) {
       const name = $('in').value.trim(), notes = $('io').value.trim();
       if (!name && !(pending && pending.photo)) { $('ierr').classList.remove('hide'); $('ierr').scrollIntoView({ block: 'center' }); return; }
       const yv = parseInt($('iy').value, 10), pv = parseFloat(String($('ip').value).replace(',', '.'));
-      const data = { name, notes, status, missing: status === 'miss', year: isNaN(yv) ? null : yv, country: $('ic').value.trim(), size: $('iz').value.trim(), condition: $('ik').value, price: isNaN(pv) ? null : Math.round(pv * 100) / 100, photo: pending ? pending.photo : null, thumb: pending ? pending.thumb : null, collectionId: colId, updatedAt: now() };
+      const data = { name, notes, status, missing: status === 'miss', year: isNaN(yv) ? null : yv, country: $('ic').value.trim(), size: $('iz').value.trim(), condition: $('ik').value, price: isNaN(pv) ? null : Math.round(pv * 100) / 100, photo: pending ? pending.photo : null, thumb: pending ? pending.thumb : null, cutout: !!(pending && pending.photo && pending.cut), collectionId: colId, updatedAt: now() };
       busy(true);
       try {
         const rec = it ? { ...it, ...data } : { id: uid(), barcode: null, createdAt: now(), ...data };
@@ -547,8 +593,10 @@ async function itemForm(c, it) {
 function drawPhoto() {
   const pv = $('pv'); if (!pv) return;
   if (pending && pending.photo) {
-    pv.className = 'photo has';
-    pv.innerHTML = '<img alt="" src="' + blobUrl('pending', pending.photo) + '"><div class="over"><button type="button" class="btn" data-p="gal">' + I.img + 'Galería</button><button type="button" class="btn" data-p="cam">' + I.cam + 'Repetir</button></div>';
+    pv.className = 'photo has' + (pending.cut ? ' cut' : '');
+    const bgBtn = pending.cut ? (pending.orig ? '<button type="button" class="btn" id="bgb">Con fondo</button>' : '') : '<button type="button" class="btn" id="bgb">' + I.wand + 'Quitar fondo</button>';
+    pv.innerHTML = '<img alt="" src="' + blobUrl('pending', pending.photo) + '"><div class="over"><button type="button" class="btn" data-p="gal" aria-label="Elegir otra de la galería">' + I.img + '</button><button type="button" class="btn" data-p="cam" aria-label="Repetir foto">' + I.cam + '</button>' + bgBtn + '</div>';
+    if ($('bgb')) $('bgb').onclick = () => pending.cut ? (pending = pending.orig, drawPhoto()) : runCut();
   } else {
     pv.className = 'photo';
     pv.innerHTML = I.cam + '<div>Empieza por la foto</div><div class="row"><button type="button" class="btn pri" data-p="cam">Hacer foto</button><button type="button" class="btn" data-p="gal">Galería</button></div>';
@@ -568,7 +616,21 @@ async function onPhoto(e) {
     pending = await processPhoto(f);
     drawPhoto();
     $('ierr').classList.add('hide');
-  } catch (err) { console.error(err); toast('No se pudo abrir esa imagen'); }
+  } catch (err) { console.error(err); toast('No se pudo abrir esa imagen'); busy(false); return; }
+  busy(false);
+  if (autoBg()) await runCut();
+}
+async function runCut() {
+  if (!pending || !pending.photo || pending.cut) return;
+  const orig = pending;
+  busy(true, 'Quitando el fondo…');
+  try {
+    const res = await cutout(orig.photo, (key, cur, tot) => {
+      if (/fetch/.test(key) && tot) busy(true, 'Descargando el quitafondos (solo la primera vez)… ' + Math.round(cur / tot * 100) + '%');
+      else if (/compute/.test(key)) busy(true, 'Quitando el fondo…');
+    });
+    if (pending === orig && sheetEl) { pending = { ...res, orig: { photo: orig.photo, thumb: orig.thumb, cut: false } }; drawPhoto(); }
+  } catch (e) { console.error(e); toast('No se pudo quitar el fondo. Se guarda la foto original.'); }
   busy(false);
 }
 $('fCam').addEventListener('change', onPhoto);
