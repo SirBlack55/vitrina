@@ -125,6 +125,8 @@ main{max-width:980px;margin:0 auto;padding:calc(var(--sa-t) + 14px) max(20px,env
 .gal button[aria-pressed=true]{border-color:var(--ink)}
 .gal button.m3d{display:grid;place-items:center;font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:17px;color:var(--blue2);background:radial-gradient(circle at 50% 40%,#2c3150,var(--card) 75%)}
 .hero model-viewer{position:absolute;inset:calc(var(--sa-t) + 60px) 0 0;width:100%;height:auto;background:transparent;--poster-color:transparent}
+.herobtn{position:absolute;left:16px;bottom:12px;z-index:2;height:40px;padding:0 14px;border-radius:12px;border:0;background:rgba(242,241,236,.95);color:var(--bg);font-size:14px;font-weight:600;display:flex;align-items:center;gap:6px}
+.herobtn svg{width:18px;height:18px}
 .hero .hint3d{position:absolute;left:16px;bottom:14px;z-index:2;font-size:13px;color:var(--mute)}
 .gal .add{background:transparent;border:2px dashed var(--dash);color:var(--mute);display:grid;place-items:center}
 .gal .add svg{width:20px;height:20px}
@@ -516,10 +518,21 @@ $('fMore').addEventListener('change', async e => {
   i.gallery = i.gallery || [];
   busy(true, 'Añadiendo imágenes…');
   try {
-    for (const f of files) { const r = await processPhoto(f); i.gallery.push({ id: uid(), photo: r.photo, thumb: r.thumb, addedAt: now() }); }
+    let fails = 0;
+    for (const [n, f] of files.entries()) {
+      busy(true, files.length > 1 ? 'Añadiendo imagen ' + (n + 1) + ' de ' + files.length + '…' : 'Añadiendo imagen…');
+      const r = await processPhoto(f);
+      const g = { id: uid(), photo: r.photo, thumb: r.thumb, addedAt: now() };
+      if (autoBg()) {
+        try { const c = await cutout(r.photo, bgProgress); Object.assign(g, { orig: { photo: r.photo, thumb: r.thumb }, photo: c.photo, thumb: c.thumb, cut: true }); }
+        catch (err) { console.error(err); fails++; }
+      }
+      i.gallery.push(g);
+    }
+    if (fails) toast('En ' + plural(fails, 'imagen', 'imágenes') + ' no se pudo quitar el fondo');
     i.updatedAt = now(); await store.putItem(i);
     curPic = (i.photo ? 1 : 0) + i.gallery.length - 1;
-    toast(files.length === 1 ? 'Imagen añadida' : files.length + ' imágenes añadidas');
+    if (!fails) toast(files.length === 1 ? 'Imagen añadida' : files.length + ' imágenes añadidas');
   } catch (err) { console.error(err); toast('No se pudo añadir alguna imagen'); }
   busy(false);
   if (location.hash === '#i-' + id) showItem(id);
@@ -552,7 +565,7 @@ async function showItem(id) {
   const facts = [['Año', i.year], ['País', i.country], ['Tamaño', i.size], ['Estado físico', i.condition], ['Precio pagado', money(i.price)]].filter(f => f[1] !== undefined && f[1] !== null && f[1] !== '');
   // Galería: la foto principal (índice 0) y las imágenes extra de i.gallery.
   const gal = i.gallery || [];
-  const pics = [...(i.photo ? [{ key: 'p' + i.id, tkey: 't' + i.id, photo: i.photo, thumb: i.thumb, cut: i.cutout }] : []), ...gal.map(g => ({ key: 'g' + g.id, tkey: 'gt' + g.id, photo: g.photo, thumb: g.thumb, id: g.id })), ...(i.model ? [{ is3d: true }] : [])];
+  const pics = [...(i.photo ? [{ key: 'p' + i.id, tkey: 't' + i.id, photo: i.photo, thumb: i.thumb, cut: i.cutout, rec: i, main: true }] : []), ...gal.map(g => ({ key: 'g' + g.id, tkey: 'gt' + g.id, photo: g.photo, thumb: g.thumb, cut: g.cut, id: g.id, rec: g })), ...(i.model ? [{ is3d: true }] : [])];
   const sel = Math.min(curPic, Math.max(0, pics.length - 1));
   const p0 = pics[sel], pu = p0 && !p0.is3d ? blobUrl(p0.key, p0.photo) : '';
   if (p0 && p0.is3d) await loadViewer();
@@ -561,7 +574,8 @@ async function showItem(id) {
     (p0 && p0.is3d ? '<model-viewer src="' + blobUrl('m' + i.id, i.model) + '" alt="Modelo 3D de ' + esc(i.name) + '" camera-controls auto-rotate auto-rotate-delay="0" rotation-per-second="20deg" interaction-prompt="none" touch-action="pan-y" shadow-intensity="1" exposure="1.05"></model-viewer><span class="hint3d">Arrastra para girar</span>'
       : pu ? (p0.cut ? '' : '<div class="bg" style="background-image:url(' + pu + ')"></div>') + '<img class="main" alt="' + esc(i.name) + '" src="' + pu + '">' : '<div class="none">' + I.img + '<span>Sin foto</span></div>') +
     '<div class="bar"><button class="circ" id="bk" aria-label="Volver">' + I.back + '</button>' + (p0 && (p0.id || p0.is3d) ? '<button class="circ" id="gdel" aria-label="' + (p0.is3d ? 'Quitar el modelo 3D' : 'Quitar esta imagen de la galería') + '">' + I.trash + '</button>' : '') + '</div>' +
-    (pics.length > 1 ? '<span class="count">' + (sel + 1) + ' / ' + pics.length + '</span>' : '') + '</div>' +
+    (pics.length > 1 ? '<span class="count">' + (sel + 1) + ' / ' + pics.length + '</span>' : '') +
+    (p0 && !p0.is3d && (!p0.cut || p0.rec.orig) ? '<button class="herobtn" id="hcut">' + (p0.cut ? 'Con fondo' : I.wand + 'Quitar fondo') + '</button>' : '') + '</div>' +
     '<div class="gal" role="group" aria-label="Galería">' + pics.map((p, k) => '<button data-g="' + k + '" aria-label="' + (p.is3d ? 'Modelo 3D' : 'Imagen ' + (k + 1)) + '" aria-pressed="' + (k === sel) + '"' + (p.cut ? ' class="cut"' : p.is3d ? ' class="m3d"' : '') + '>' + (p.is3d ? '3D' : '<img alt="" src="' + blobUrl(p.tkey, p.thumb) + '">') + '</button>').join('') +
     '<button class="add" id="gadd" aria-label="Añadir imágenes a la galería">' + I.plus + '</button></div>' +
     '<div><div class="sub">' + esc(c ? c.name : '') + '</div><h1 style="margin:4px 0 0;font-size:28px;line-height:1.15;overflow-wrap:anywhere">' + esc(i.name || 'Sin nombre') + '</h1></div>' +
@@ -572,6 +586,7 @@ async function showItem(id) {
     '<div class="dock"><div><button class="btn pri" id="ed">Editar</button><button class="btn sq dan" id="del" aria-label="Borrar">' + I.trash + '</button></div></div>';
   $('bk').onclick = () => goBack('c-' + i.collectionId);
   $('view').querySelectorAll('[data-g]').forEach(b => b.onclick = () => { curPic = +b.dataset.g; showItem(i.id); });
+  if ($('hcut')) $('hcut').onclick = async () => { await toggleCut(i, p0.rec, p0.main); showItem(i.id); };
   $('gadd').onclick = () => openSheet('<h2>Añadir a la galería</h2><div class="menu"><button class="btn" id="ga1">' + I.img + 'Imágenes</button><button class="btn" id="ga2">' + I.cube + (i.model ? 'Cambiar el modelo 3D' : 'Modelo 3D (archivo .glb)') + '</button><button class="btn" id="ga3">Cerrar</button></div><p class="sub">Un modelo 3D se puede girar 360°. Puedes crearlo escaneando el objeto con una app como Polycam o Luma y exportarlo en formato GLB.</p>', () => {
     // El selector se abre en el mismo toque, como pide Safari.
     $('ga1').onclick = () => { galItem = i.id; $('fMore').click(); closeSheet(); };
@@ -652,7 +667,7 @@ async function itemForm(c, it) {
   if (!cols.length) return colForm();
   let colId = c ? c.id : cols[0].id;
   let qty = it ? qtyOf(it) : 1;
-  pending = it ? { photo: it.photo, thumb: it.thumb, cut: !!it.cutout } : null;
+  pending = it ? { photo: it.photo, thumb: it.thumb, cut: !!it.cutout, orig: it.orig } : null;
   const v = k => esc(it && it[k] != null ? it[k] : '');
   openSheet(
     '<div class="fhead"><button class="circ" id="ix" aria-label="Cerrar">' + I.close + '</button><h2>' + (it ? 'Editar objeto' : 'Añadir objeto') + '</h2></div>' +
@@ -676,7 +691,7 @@ async function itemForm(c, it) {
       const name = $('in').value.trim(), notes = $('io').value.trim();
       if (!name && !(pending && pending.photo)) { $('ierr').classList.remove('hide'); $('ierr').scrollIntoView({ block: 'center' }); return; }
       const yv = parseInt($('iy').value, 10), pv = parseFloat(String($('ip').value).replace(',', '.'));
-      const data = { name, notes, ...withQty(qty), year: isNaN(yv) ? null : yv, country: $('ic').value.trim(), size: $('iz').value.trim(), condition: $('ik').value, price: isNaN(pv) ? null : Math.round(pv * 100) / 100, photo: pending ? pending.photo : null, thumb: pending ? pending.thumb : null, cutout: !!(pending && pending.photo && pending.cut), collectionId: colId, updatedAt: now() };
+      const data = { name, notes, ...withQty(qty), year: isNaN(yv) ? null : yv, country: $('ic').value.trim(), size: $('iz').value.trim(), condition: $('ik').value, price: isNaN(pv) ? null : Math.round(pv * 100) / 100, photo: pending ? pending.photo : null, thumb: pending ? pending.thumb : null, cutout: !!(pending && pending.photo && pending.cut), orig: pending && pending.cut && pending.orig ? { photo: pending.orig.photo, thumb: pending.orig.thumb } : null, collectionId: colId, updatedAt: now() };
       busy(true);
       try {
         const rec = it ? { ...it, ...data } : { id: uid(), barcode: null, createdAt: now(), ...data };
@@ -720,15 +735,34 @@ async function onPhoto(e) {
   busy(false);
   if (autoBg()) await runCut();
 }
+function bgProgress(key, cur, tot) {
+  if (/fetch/.test(key) && tot) busy(true, 'Descargando el quitafondos (solo la primera vez)… ' + Math.round(cur / tot * 100) + '%');
+  else if (/compute/.test(key)) busy(true, 'Quitando el fondo…');
+}
+// Quita el fondo de una imagen ya guardada (principal o de la galería) o vuelve a la original.
+// rec es el propio objeto (foto principal) o una entrada de su galería; la original se guarda en rec.orig.
+async function toggleCut(i, rec, isMain) {
+  const cutKey = isMain ? 'cutout' : 'cut';
+  if (rec[cutKey]) {
+    if (!rec.orig) return;
+    Object.assign(rec, { photo: rec.orig.photo, thumb: rec.orig.thumb, [cutKey]: false }); delete rec.orig;
+  } else {
+    busy(true, 'Quitando el fondo…');
+    try {
+      const res = await cutout(rec.photo, bgProgress);
+      rec.orig = { photo: rec.photo, thumb: rec.thumb };
+      Object.assign(rec, { photo: res.photo, thumb: res.thumb, [cutKey]: true });
+    } catch (e) { console.error(e); busy(false); toast('No se pudo quitar el fondo'); return; }
+    busy(false);
+  }
+  i.updatedAt = now(); await store.putItem(i);
+}
 async function runCut() {
   if (!pending || !pending.photo || pending.cut) return;
   const orig = pending;
   busy(true, 'Quitando el fondo…');
   try {
-    const res = await cutout(orig.photo, (key, cur, tot) => {
-      if (/fetch/.test(key) && tot) busy(true, 'Descargando el quitafondos (solo la primera vez)… ' + Math.round(cur / tot * 100) + '%');
-      else if (/compute/.test(key)) busy(true, 'Quitando el fondo…');
-    });
+    const res = await cutout(orig.photo, bgProgress);
     if (pending === orig && sheetEl) { pending = { ...res, orig: { photo: orig.photo, thumb: orig.thumb, cut: false } }; drawPhoto(); }
   } catch (e) { console.error(e); toast('No se pudo quitar el fondo. Se guarda la foto original.'); }
   busy(false);
@@ -749,7 +783,7 @@ async function exportAll() {
   try {
     const cols = await store.cols(), items = await store.allItems();
     const out = { app: 'vitrina', version: 1, exportedAt: now(), collections: cols, items: [] };
-    for (const i of items) { const gallery = []; for (const g of i.gallery || []) gallery.push({ ...g, photo: await toData(g.photo), thumb: await toData(g.thumb) }); out.items.push({ ...i, photo: await toData(i.photo), thumb: await toData(i.thumb), gallery, model: await toData(i.model) }); }
+    for (const i of items) { const gallery = []; for (const g of i.gallery || []) gallery.push({ ...g, photo: await toData(g.photo), thumb: await toData(g.thumb), orig: g.orig ? { photo: await toData(g.orig.photo), thumb: await toData(g.orig.thumb) } : null }); out.items.push({ ...i, photo: await toData(i.photo), thumb: await toData(i.thumb), gallery, model: await toData(i.model), orig: i.orig ? { photo: await toData(i.orig.photo), thumb: await toData(i.orig.thumb) } : null }); }
     const blob = new Blob([JSON.stringify(out)], { type: 'application/json' });
     const name = 'vitrina-copia-' + new Date().toLocaleDateString('sv-SE') + '.json';
     const file = self.File ? new File([blob], name, { type: 'application/json' }) : null;
@@ -773,7 +807,7 @@ $('fImp').addEventListener('change', async e => {
     const data = JSON.parse(await f.text());
     if (data.app !== 'vitrina') throw new Error('formato');
     for (const c of data.collections || []) await store.putCol(c);
-    for (const i of data.items || []) await store.putItem({ ...i, photo: await fromData(i.photo), thumb: await fromData(i.thumb), gallery: (i.gallery || []).map(g => ({ ...g, photo: fromData(g.photo), thumb: fromData(g.thumb) })), model: i.model ? fromData(i.model) : undefined });
+    for (const i of data.items || []) await store.putItem({ ...i, photo: await fromData(i.photo), thumb: await fromData(i.thumb), orig: i.orig ? { photo: fromData(i.orig.photo), thumb: fromData(i.orig.thumb) } : null, gallery: (i.gallery || []).map(g => ({ ...g, photo: fromData(g.photo), thumb: fromData(g.thumb), orig: g.orig ? { photo: fromData(g.orig.photo), thumb: fromData(g.orig.thumb) } : null })), model: i.model ? fromData(i.model) : undefined });
     toast('Copia importada: ' + plural((data.items || []).length, 'objeto', 'objetos'));
     route();
   } catch (err) { console.error(err); toast('Ese archivo no es una copia de Vitrina'); }
