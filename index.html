@@ -119,6 +119,14 @@ main{max-width:980px;margin:0 auto;padding:calc(var(--sa-t) + 14px) max(20px,env
 .seg{display:flex;gap:8px}
 .seg button{flex:1;height:44px;border-radius:12px;font-size:14px;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--soft);padding:0 6px}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.qrow{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--card);border-radius:16px;padding:12px 12px 12px 16px}
+.qrow b{display:block;font-size:15px}
+.qrow span{font-size:13px;color:var(--mute)}
+.qty{display:flex;align-items:center;gap:4px;flex:none}
+.qty button{width:48px;height:48px;border-radius:14px;border:1px solid var(--line);background:var(--card2);font-size:26px;line-height:1;font-weight:500;color:var(--ink)}
+.qty button[data-q="1"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.qty button:disabled{opacity:.35}
+.qty output{min-width:44px;text-align:center;font-family:"Space Grotesk",sans-serif;font-size:26px;font-weight:700}
 .list{background:var(--card);border-radius:16px;padding:4px 16px}
 .list div{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--track);font-size:15px}
 .list div:last-child{border:0}
@@ -322,11 +330,17 @@ const COLORS = ['#1F3FD6', '#F2B12E', '#E2453C', '#3FB57A', '#7B5CD6', '#2E7BE0'
 const plural = (n, a, b) => n + ' ' + (n === 1 ? a : b);
 // Estado de cada objeto: 'have' (lo tengo), 'miss' (me falta), 'dup' (repetido).
 // Los objetos de la primera versión solo tenían missing: true/false.
-const st = i => i.status || (i.missing ? 'miss' : 'have');
+// Cantidad de copias que tienes. Los objetos antiguos no la tienen: se deduce de su estado
+// (me falta = 0, lo tengo = 1, repetido = 2), así que los datos guardados siguen igual.
+const qtyOf = i => Number.isFinite(i.qty) ? i.qty : (i.status === 'dup' ? 2 : (i.status === 'miss' || (!i.status && i.missing)) ? 0 : 1);
+const st = i => { const q = qtyOf(i); return q <= 0 ? 'miss' : q === 1 ? 'have' : 'dup'; };
+const withQty = q => ({ qty: q, status: q <= 0 ? 'miss' : q === 1 ? 'have' : 'dup', missing: q <= 0 });
+const qtyText = q => q <= 0 ? 'Me falta' : q === 1 ? 'Tengo 1' : 'Tengo ' + q + ' · ' + plural(q - 1, 'repetido', 'repetidos');
+const stepper = (q, id) => '<div class="qty" id="' + id + '"><button type="button" data-q="-1" aria-label="Quitar uno"' + (q <= 0 ? ' disabled' : '') + '>−</button><output aria-live="polite">' + q + '</output><button type="button" data-q="1" aria-label="Sumar uno">+</button></div>';
 const ST = { have: 'Tengo', miss: 'Me falta', dup: 'Repetido' };
 const CONDS = ['Nuevo', 'Como nuevo', 'Bueno', 'Usado', 'Dañado'];
 const money = v => (v == null || v === '') ? '' : Number(v).toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
-const counts = its => { const n = { have: 0, miss: 0, dup: 0 }; its.forEach(i => n[st(i)]++); return n; };
+const counts = its => { const n = { have: 0, miss: 0, dup: 0, spare: 0 }; its.forEach(i => { n[st(i)]++; n.spare += Math.max(0, qtyOf(i) - 1); }); return n; };
 const byNew = (a, b) => a.createdAt < b.createdAt ? 1 : -1;
 function ago(iso) {
   const d = Math.floor((Date.now() - new Date(iso)) / 86400000);
@@ -365,10 +379,19 @@ function fab(html, fn, round) {
 const itemCard = (i, colName) =>
   '<button class="icard' + (st(i) === 'miss' ? ' miss' : '') + '" data-i="' + esc(i.id) + '"><div class="ph' + (i.cutout ? ' cut' : '') + '">' +
   (i.thumb ? '<img loading="lazy" alt="" src="' + blobUrl('t' + i.id, i.thumb) + '">' : I.img) +
-  (st(i) === 'dup' ? '<span class="badge">×2</span>' : '') + '</div>' +
+  (st(i) === 'dup' ? '<span class="badge">×' + qtyOf(i) + '</span>' : '') + '</div>' +
   '<span class="n">' + esc(i.name || 'Sin nombre') + '</span>' +
   (colName ? '<span class="s cname">' + esc(colName) + '</span>' : subOf(i) ? '<span class="s">' + esc(subOf(i)) + '</span>' : '') + '</button>';
 const bindItems = root => root.querySelectorAll('[data-i]').forEach(b => b.onclick = () => go('i-' + b.dataset.i));
+function bindStepper(el, q, onChange) {
+  const out = el.querySelector('output'), minus = el.querySelector('[data-q="-1"]');
+  el.querySelectorAll('[data-q]').forEach(b => b.onclick = () => {
+    const n = Math.max(0, Math.min(999, q + Number(b.dataset.q)));
+    if (n === q) return;
+    q = n; out.textContent = q; minus.disabled = q <= 0;
+    onChange(q);
+  });
+}
 function go(h) { try { sessionStorage.setItem('vit-nav', '1'); } catch (e) {} location.hash = h; }
 
 /* ---------- Pantallas (rutas en el #hash) ---------- */
@@ -401,7 +424,7 @@ async function showHome() {
     const last = its.find(i => st(i) !== 'miss');
     const right = c.total > 0 ? (n.have + n.dup) + ' de ' + c.total : String(n.have + n.dup);
     const sub = last ? 'Última añadida: ' + (last.name || 'sin nombre') + ' · ' + ago(last.createdAt) : 'Todavía vacía';
-    const extra = [n.dup ? plural(n.dup, 'repetido', 'repetidos') : '', n.miss ? 'faltan ' + n.miss : ''].filter(Boolean).join(' · ');
+    const extra = [n.spare ? plural(n.spare, 'repetido', 'repetidos') : '', n.miss ? 'faltan ' + n.miss : ''].filter(Boolean).join(' · ');
     return '<button class="ccard" data-c="' + esc(c.id) + '"><div class="banner" style="--c:' + esc(c.color) + '">' +
       (ph.length ? ph.map(i => '<img alt=""' + (i.cutout ? ' class="cut"' : '') + ' src="' + blobUrl('t' + i.id, i.thumb) + '">').join('') : '<span class="ph">' + I.img + '</span>') +
       '</div><div class="cbody"><div class="crow"><h3>' + esc(c.name) + '</h3><span>' + right + '</span></div>' + prog(n, c.total) +
@@ -410,7 +433,7 @@ async function showHome() {
   $('view').innerHTML =
     '<div class="top"><h1>Mis colecciones</h1><button class="circ" id="set" aria-label="Ajustes">' + I.gear + '</button></div>' +
     (items.length ? '<label class="search">' + I.search + '<input id="hq" type="search" placeholder="Buscar en todas tus colecciones" value="' + esc(state.hq) + '"></label>' : '') +
-    (cols.length ? '<div class="stats"><div><b>' + (all.have + all.dup) + '</b><span>' + (all.have + all.dup === 1 ? 'objeto' : 'objetos') + '</span></div><div><b>' + cols.length + '</b><span>' + (cols.length === 1 ? 'colección' : 'colecciones') + '</span></div><div><b>' + all.dup + '</b><span>repetidos</span></div></div>' : '') +
+    (cols.length ? '<div class="stats"><div><b>' + (all.have + all.dup) + '</b><span>' + (all.have + all.dup === 1 ? 'objeto' : 'objetos') + '</span></div><div><b>' + cols.length + '</b><span>' + (cols.length === 1 ? 'colección' : 'colecciones') + '</span></div><div><b>' + all.spare + '</b><span>' + (all.spare === 1 ? 'repetido' : 'repetidos') + '</span></div></div>' : '') +
     '<div id="hres"></div>' +
     '<div id="hcols">' + (cols.length
       ? '<p class="label">Tus colecciones</p><div class="cols" style="margin-top:12px">' + cols.map(card).join('') + '</div>'
@@ -437,7 +460,7 @@ async function showCollection(id) {
   if (!c) { location.hash = ''; return; }
   const items = (await store.items(id)).sort(byNew), n = counts(items);
   fab(I.plus, () => itemForm(c), true);
-  const line = [plural(n.have + n.dup, 'tengo', 'tengo'), n.miss ? (n.miss === 1 ? '1 me falta' : n.miss + ' me faltan') : '', n.dup ? plural(n.dup, 'repetido', 'repetidos') : ''].filter(Boolean).join(' · ') + (c.total > 0 ? ' · total ' + c.total : '');
+  const line = [plural(n.have + n.dup, 'tengo', 'tengo'), n.miss ? (n.miss === 1 ? '1 me falta' : n.miss + ' me faltan') : '', n.spare ? plural(n.spare, 'repetido', 'repetidos') : ''].filter(Boolean).join(' · ') + (c.total > 0 ? ' · total ' + c.total : '');
   $('view').innerHTML =
     '<div class="top"><button class="circ" id="bk" aria-label="Volver">' + I.back + '</button><button class="circ" id="mm" aria-label="Opciones de la colección">' + I.more + '</button></div>' +
     '<div class="chead"><h1>' + esc(c.name) + '</h1><div class="sub">' + line + '</div></div>' + prog(n, c.total) +
@@ -479,18 +502,16 @@ async function showItem(id) {
     '<div class="hero' + (i.cutout ? ' cut' : '') + '">' + (pu ? (i.cutout ? '' : '<div class="bg" style="background-image:url(' + pu + ')"></div>') + '<img class="main" alt="' + esc(i.name) + '" src="' + pu + '">' : '<div class="none">' + I.img + '<span>Sin foto</span></div>') +
     '<div class="bar"><button class="circ" id="bk" aria-label="Volver">' + I.back + '</button></div></div>' +
     '<div><div class="sub">' + esc(c ? c.name : '') + '</div><h1 style="margin:4px 0 0;font-size:28px;line-height:1.15;overflow-wrap:anywhere">' + esc(i.name || 'Sin nombre') + '</h1></div>' +
-    '<div class="seg" role="group" aria-label="Estado">' + Object.keys(ST).map(k => '<button data-s="' + k + '" aria-pressed="' + (st(i) === k) + '">' + (k === 'dup' ? 'Repetido ×2' : ST[k]) + '</button>').join('') + '</div>' +
+    '<div class="qrow"><div><b>Copias</b><span id="qt">' + qtyText(qtyOf(i)) + '</span></div>' + stepper(qtyOf(i), 'fq') + '</div>' +
     (facts.length ? '<div class="list">' + facts.map(([k, v]) => '<div><span>' + k + '</span><span>' + esc(v) + '</span></div>').join('') + '</div>' : '') +
     (i.notes ? '<div class="notes"><small>Notas</small>' + esc(i.notes) + '</div>' : '') +
     '<p class="sub" style="margin:0">Añadido el ' + new Date(i.createdAt).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }) + '</p>' +
     '<div class="dock"><div><button class="btn pri" id="ed">Editar</button><button class="btn sq dan" id="del" aria-label="Borrar">' + I.trash + '</button></div></div>';
   $('bk').onclick = () => goBack('c-' + i.collectionId);
-  $('view').querySelectorAll('[data-s]').forEach(b => b.onclick = async () => {
-    const s = b.dataset.s; if (s === st(i)) return;
-    Object.assign(i, { status: s, missing: s === 'miss', updatedAt: now() });
+  bindStepper($('fq'), qtyOf(i), async q => {
+    Object.assign(i, withQty(q), { updatedAt: now() });
+    $('qt').textContent = qtyText(q);
     await store.putItem(i);
-    $('view').querySelectorAll('[data-s]').forEach(x => x.setAttribute('aria-pressed', x === b));
-    toast('Marcado como «' + ST[s].toLowerCase() + '»');
   });
   $('ed').onclick = () => itemForm(c, i);
   $('del').onclick = async () => {
@@ -551,7 +572,7 @@ async function itemForm(c, it) {
   const cols = (await store.cols()).sort((a, b) => a.updatedAt < b.updatedAt ? 1 : -1);
   if (!cols.length) return colForm();
   let colId = c ? c.id : cols[0].id;
-  let status = it ? st(it) : 'have';
+  let qty = it ? qtyOf(it) : 1;
   pending = it ? { photo: it.photo, thumb: it.thumb, cut: !!it.cutout } : null;
   const v = k => esc(it && it[k] != null ? it[k] : '');
   openSheet(
@@ -559,7 +580,7 @@ async function itemForm(c, it) {
     '<div class="fbody"><div id="pv"></div>' +
     '<label class="fld">Nombre<input type="text" id="in" maxlength="80" placeholder="p. ej. Edición Sandía" value="' + v('name') + '"></label>' +
     (cols.length > 1 ? '<div class="fld">Colección<div class="wrap">' + cols.map(k => '<button type="button" class="pill" data-col="' + esc(k.id) + '" aria-pressed="' + (k.id === colId) + '">' + esc(k.name) + '</button>').join('') + '</div></div>' : '') +
-    '<div class="fld">¿Lo tienes?<div class="seg">' + Object.keys(ST).map(k => '<button type="button" data-s="' + k + '" aria-pressed="' + (k === status) + '">' + ST[k] + '</button>').join('') + '</div></div>' +
+    '<div class="qrow"><div><b>¿Cuántos tienes?</b><span id="iqt">' + qtyText(qty) + '</span></div>' + stepper(qty, 'iq') + '</div>' +
     '<div class="two"><label class="fld">Año<input type="number" id="iy" inputmode="numeric" min="1800" max="2100" placeholder="2024" value="' + v('year') + '"></label>' +
     '<label class="fld">País<input type="text" id="ic" maxlength="40" placeholder="España" value="' + v('country') + '"></label>' +
     '<label class="fld">Tamaño<input type="text" id="iz" maxlength="30" placeholder="250 ml" value="' + v('size') + '"></label>' +
@@ -569,14 +590,14 @@ async function itemForm(c, it) {
     '<p class="err hide" id="ierr">Añade al menos una foto o un nombre.</p></div>' +
     '<div class="ffoot"><button class="btn pri" id="is">' + (it ? 'Guardar cambios' : 'Guardar en la colección') + '</button></div>', s => {
     drawPhoto();
-    s.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { status = b.dataset.s; s.querySelectorAll('[data-s]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+    bindStepper($('iq'), qty, q => { qty = q; $('iqt').textContent = qtyText(q); });
     s.querySelectorAll('[data-col]').forEach(b => b.onclick = () => { colId = b.dataset.col; s.querySelectorAll('[data-col]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
     $('ix').onclick = closeSheet;
     $('is').onclick = async () => {
       const name = $('in').value.trim(), notes = $('io').value.trim();
       if (!name && !(pending && pending.photo)) { $('ierr').classList.remove('hide'); $('ierr').scrollIntoView({ block: 'center' }); return; }
       const yv = parseInt($('iy').value, 10), pv = parseFloat(String($('ip').value).replace(',', '.'));
-      const data = { name, notes, status, missing: status === 'miss', year: isNaN(yv) ? null : yv, country: $('ic').value.trim(), size: $('iz').value.trim(), condition: $('ik').value, price: isNaN(pv) ? null : Math.round(pv * 100) / 100, photo: pending ? pending.photo : null, thumb: pending ? pending.thumb : null, cutout: !!(pending && pending.photo && pending.cut), collectionId: colId, updatedAt: now() };
+      const data = { name, notes, ...withQty(qty), year: isNaN(yv) ? null : yv, country: $('ic').value.trim(), size: $('iz').value.trim(), condition: $('ik').value, price: isNaN(pv) ? null : Math.round(pv * 100) / 100, photo: pending ? pending.photo : null, thumb: pending ? pending.thumb : null, cutout: !!(pending && pending.photo && pending.cut), collectionId: colId, updatedAt: now() };
       busy(true);
       try {
         const rec = it ? { ...it, ...data } : { id: uid(), barcode: null, createdAt: now(), ...data };
