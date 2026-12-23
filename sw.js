@@ -1,10 +1,13 @@
 // Service worker: guarda la app para que funcione sin conexión.
-const CACHE = 'vitrina-v11';
+const CACHE = 'vitrina-v12';
 const BG = 'vitrina-bg-1'; // quitafondos (grande): se guarda aparte y no se borra al actualizar la app
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+// Lector de códigos de barras (1 MB): se descarga con la app para poder escanear sin conexión.
+const READER = ['./vendor/zxing-3.1.9/reader.mjs', './vendor/zxing-3.1.9/zxing_reader.wasm'];
+const addReader = () => caches.open(BG).then(c => Promise.all(READER.map(u => c.match(u).then(hit => hit || c.add(u))))).catch(() => {});
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(addReader).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {

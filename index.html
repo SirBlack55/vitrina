@@ -159,6 +159,26 @@ main{max-width:980px;margin:0 auto;padding:calc(var(--sa-t) + 14px) max(20px,env
 .dock .btn.pri{flex:1}
 .dock .sq{width:52px;padding:0}
 
+/* escáner de códigos de barras */
+.scan{position:fixed;inset:0;z-index:25;background:#000;display:flex;flex-direction:column;justify-content:space-between}
+.scan video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.scan .stop,.scan .sbot{position:relative;z-index:1;padding:0 20px}
+.scan .stop{padding-top:calc(var(--sa-t) + 14px);display:flex;align-items:center;gap:12px}
+.scan .stop h2{margin:0;font-size:20px;flex:1;text-shadow:0 1px 6px #000}
+.scan .frame{position:absolute;left:50%;top:44%;width:min(84%,420px);height:170px;transform:translate(-50%,-50%);border:3px solid var(--ink);border-radius:20px;box-shadow:0 0 0 200vmax rgba(0,0,0,.45);pointer-events:none}
+.scan .sbot{background:var(--bg);border-radius:22px 22px 0 0;padding-top:16px;padding-bottom:calc(16px + var(--sa-b));display:flex;flex-direction:column;gap:12px}
+.scan .sbot p{margin:0;font-size:15px;color:var(--soft)}
+.withbtn{display:flex;gap:8px}
+.withbtn input{flex:1}
+.withbtn .btn{height:50px;flex:none}
+.hit{display:flex;align-items:center;gap:12px;width:100%;text-align:start;background:var(--card);border:0;border-radius:16px;padding:10px 14px 10px 10px;color:var(--ink)}
+.hit .im{width:64px;height:64px;border-radius:12px;background:var(--card2);flex:none;display:grid;place-items:center;overflow:hidden;color:var(--mute)}
+.hit .im img{width:100%;height:100%;object-fit:contain}
+.hit .im svg{width:26px;height:26px}
+.hit b{display:block;font-size:15px;line-height:1.3;overflow-wrap:anywhere}
+.hit span span{display:block;font-size:13px;color:var(--mute)}
+.hit .q{color:var(--blue2);font-weight:600}
+
 /* hojas y pantalla de formulario */
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:20;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--bg);width:100%;max-width:560px;max-height:92vh;max-height:92dvh;overflow:auto;border-radius:22px 22px 0 0;border-top:1px solid var(--card2);padding:20px max(20px,env(safe-area-inset-left)) calc(20px + var(--sa-b));display:flex;flex-direction:column;gap:16px}
@@ -209,6 +229,7 @@ main{max-width:980px;margin:0 auto;padding:calc(var(--sa-t) + 14px) max(20px,env
 <input type="file" id="f3d" class="hide">
 <input type="file" id="fSpinCam" accept="image/*" capture="environment" class="hide">
 <input type="file" id="fSpinGal" accept="image/*" multiple class="hide">
+<input type="file" id="fScan" accept="image/*" class="hide">
 <input type="file" id="fImp" accept="application/json,.json" class="hide">
 
 <script>
@@ -353,6 +374,7 @@ const I = {
   cube: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg>',
   share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 14v6h14v-6"/></svg>',
   spin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="12" rx="9" ry="4"/><path d="M15 6l3 2-3 2"/><path d="M12 3v18"/></svg>',
+  bars: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V5h3M18 5h3v3M21 16v3h-3M6 19H3v-3M7.5 9v6M11 9v6M13.5 9v6M16.5 9v6"/></svg>',
   trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>'
 };
 const COLORS = ['#1F3FD6', '#F2B12E', '#E2453C', '#3FB57A', '#7B5CD6', '#2E7BE0', '#F49A7A', '#2C2E6B'];
@@ -389,7 +411,7 @@ function openSheet(html, onMount, full) {
   onMount && onMount(sheetEl.firstChild);
 }
 function closeSheet() { if (sheetEl) { sheetEl.remove(); sheetEl = null; document.body.style.overflow = ''; } }
-addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+addEventListener('keydown', e => { if (e.key === 'Escape') { if (scanEnd) scanEnd(null); else closeSheet(); } });
 
 function confirmSheet(title, text, okLabel) {
   return new Promise(res => {
@@ -427,6 +449,7 @@ function go(h) { try { sessionStorage.setItem('vit-nav', '1'); } catch (e) {} lo
 let state = { filter: 'all', q: '', hq: '' };
 let lastRoute = null;
 async function route() {
+  if (scanEnd) scanEnd(null);
   closeSheet();
   const h = location.hash.slice(1);
   try {
@@ -461,7 +484,7 @@ async function showHome() {
       '<div class="sub">' + esc(sub) + (extra ? ' · ' + extra : '') + '</div></div></button>';
   };
   $('view').innerHTML =
-    '<div class="top"><h1>Mis colecciones</h1><button class="circ" id="set" aria-label="Ajustes">' + I.gear + '</button></div>' +
+    '<div class="top"><h1 style="flex:1">Mis colecciones</h1>' + (cols.length ? '<button class="circ" id="scan" aria-label="Escanear código de barras">' + I.bars + '</button>' : '') + '<button class="circ" id="set" aria-label="Ajustes">' + I.gear + '</button></div>' +
     (items.length ? '<label class="search">' + I.search + '<input id="hq" type="search" placeholder="Buscar en todas tus colecciones" value="' + esc(state.hq) + '"></label>' : '') +
     (cols.length ? '<div class="stats"><div><b>' + (all.have + all.dup) + '</b><span>' + (all.have + all.dup === 1 ? 'objeto' : 'objetos') + '</span></div><div><b>' + cols.length + '</b><span>' + (cols.length === 1 ? 'colección' : 'colecciones') + '</span></div><div><b>' + all.spare + '</b><span>' + (all.spare === 1 ? 'repetido' : 'repetidos') + '</span></div></div>' : '') +
     '<div id="hres"></div>' +
@@ -472,12 +495,13 @@ async function showHome() {
   $('view').querySelectorAll('[data-c]').forEach(b => b.onclick = () => go('c-' + b.dataset.c));
   ($('newc') || $('first')).onclick = () => colForm();
   $('set').onclick = settings;
+  if ($('scan')) $('scan').onclick = () => scanAndLook(null);
   const names = Object.fromEntries(cols.map(c => [c.id, c.name]));
   const search = () => {
     const q = state.hq.trim().toLowerCase();
     $('hcols').classList.toggle('hide', !!q); if ($('newc')) $('newc').classList.toggle('hide', !!q);
     if (!q) { $('hres').innerHTML = ''; return; }
-    const list = items.filter(i => [i.name, i.notes, i.country, i.year, i.size].join(' ').toLowerCase().includes(q)).sort(byNew);
+    const list = items.filter(i => [i.name, i.notes, i.country, i.year, i.size, i.barcode].join(' ').toLowerCase().includes(q)).sort(byNew);
     $('hres').innerHTML = '<p class="label">' + plural(list.length, 'resultado', 'resultados') + '</p>' + (list.length ? '<div class="grid" style="margin-top:12px">' + list.map(i => itemCard(i, names[i.collectionId])).join('') + '</div>' : '');
     bindItems($('hres'));
   };
@@ -492,7 +516,7 @@ async function showCollection(id) {
   fab(I.plus, () => itemForm(c), true);
   const line = [plural(n.have + n.dup, 'tengo', 'tengo'), n.miss ? (n.miss === 1 ? '1 me falta' : n.miss + ' me faltan') : '', n.spare ? plural(n.spare, 'repetido', 'repetidos') : ''].filter(Boolean).join(' · ') + (c.total > 0 ? ' · total ' + c.total : '');
   $('view').innerHTML =
-    '<div class="top"><button class="circ" id="bk" aria-label="Volver">' + I.back + '</button><button class="circ" id="mm" aria-label="Opciones de la colección">' + I.more + '</button></div>' +
+    '<div class="top"><button class="circ" id="bk" aria-label="Volver">' + I.back + '</button><span style="flex:1"></span><button class="circ" id="scan" aria-label="Escanear código de barras">' + I.bars + '</button><button class="circ" id="mm" aria-label="Opciones de la colección">' + I.more + '</button></div>' +
     '<div class="chead"><h1>' + esc(c.name) + '</h1><div class="sub">' + line + '</div></div>' + prog(n, c.total) +
     (items.length
       ? '<div class="pills" role="group" aria-label="Filtrar">' + [['all', 'Todos'], ['have', 'Tengo'], ['miss', 'Me faltan'], ['dup', 'Repetidos']].map(([k, l]) => '<button class="pill" data-f="' + k + '" aria-pressed="' + (state.filter === k) + '">' + l + '</button>').join('') + '</div>' +
@@ -500,6 +524,7 @@ async function showCollection(id) {
       : '<div class="empty">' + I.cam + '<h3>Empieza por la foto</h3><p>Haz una foto a tu primer objeto o elige una de la galería.</p><div class="row"><button class="btn pri" id="e1">Hacer foto</button><button class="btn" id="e2">Galería</button></div></div>');
   $('bk').onclick = () => goBack('');
   $('mm').onclick = () => colMenu(c);
+  $('scan').onclick = () => scanAndLook(c);
   if (!items.length) {
     // El selector de fotos se abre en el mismo toque (Safari no lo permite después de esperar).
     $('e1').onclick = () => { fromEmpty = c; $('fCam').click(); };
@@ -508,7 +533,7 @@ async function showCollection(id) {
   }
   const draw = () => {
     const q = state.q.trim().toLowerCase();
-    const list = items.filter(i => (state.filter === 'all' || state.filter === st(i) || (state.filter === 'have' && st(i) === 'dup')) && (!q || [i.name, i.notes, i.country, i.year, i.size, i.condition].join(' ').toLowerCase().includes(q)));
+    const list = items.filter(i => (state.filter === 'all' || state.filter === st(i) || (state.filter === 'have' && st(i) === 'dup')) && (!q || [i.name, i.notes, i.country, i.year, i.size, i.condition, i.barcode].join(' ').toLowerCase().includes(q)));
     $('gi').innerHTML = list.length ? list.map(i => itemCard(i)).join('') : '<p class="sub" style="grid-column:1/-1">No hay objetos con ese filtro.</p>';
     bindItems($('gi'));
   };
@@ -656,7 +681,7 @@ async function showItem(id) {
   if (!i) { location.hash = ''; return; }
   const c = await store.col(i.collectionId);
   fab(null);
-  const facts = [['Año', i.year], ['País', i.country], ['Tamaño', i.size], ['Estado físico', i.condition], ['Precio pagado', money(i.price)]].filter(f => f[1] !== undefined && f[1] !== null && f[1] !== '');
+  const facts = [['Año', i.year], ['País', i.country], ['Tamaño', i.size], ['Estado físico', i.condition], ['Precio pagado', money(i.price)], ['Código de barras', i.barcode]].filter(f => f[1] !== undefined && f[1] !== null && f[1] !== '');
   // Galería: la foto principal (índice 0), las imágenes extra de i.gallery, la vista 360° y el modelo 3D.
   const gal = i.gallery || [];
   const pics = [...(i.photo ? [{ key: 'p' + i.id, tkey: 't' + i.id, photo: i.photo, thumb: i.thumb, cut: i.cutout, rec: i, main: true }] : []),
@@ -760,9 +785,182 @@ function settings() {
   });
 }
 
+/* ---------- Códigos de barras ----------
+   Safari no trae lector propio (BarcodeDetector), así que se usa zxing-wasm 3.1.9 (MIT), guardado en
+   vendor/zxing-3.1.9/ y descargado con la app para que funcione sin conexión.
+   Cada objeto guarda su código en `barcode` (texto o null). Varias ediciones pueden compartirlo. */
+const eanOk = c => { let t = 0; for (let k = c.length - 2, w = 3; k >= 0; k--, w = 4 - w) t += c[k] * w; return (10 - t % 10) % 10 === +c[c.length - 1]; };
+// UPC-E es un UPC-A comprimido: se expande para que el mismo producto tenga siempre el mismo código.
+function upcE(c) {
+  const d = c.slice(1, 7), n = +d[5];
+  const body = n <= 2 ? d.slice(0, 2) + n + '0000' + d.slice(2, 5) : n === 3 ? d.slice(0, 3) + '00000' + d.slice(3, 5) : n === 4 ? d.slice(0, 4) + '00000' + d[4] : d.slice(0, 5) + '0000' + n;
+  return c[0] + body + c[7];
+}
+// Forma única de un código: sin espacios ni guiones, y UPC (12 cifras) escrito como EAN-13 con un 0 delante.
+function normCode(s, format) {
+  let c = String(s == null ? '' : s).trim();
+  if (/^[\d\s-]+$/.test(c)) c = c.replace(/\D/g, '');
+  if (/^[01]\d{7}$/.test(c) && (/UPC-?E/i.test(format || '') || (!format && !eanOk(c) && eanOk(upcE(c))))) c = upcE(c);
+  return /^\d{12}$/.test(c) && eanOk(c) ? '0' + c : c;
+}
+const findByCode = async code => (await store.allItems()).filter(i => i.barcode && normCode(i.barcode) === code).sort((a, b) => qtyOf(b) - qtyOf(a));
+let readerP = null;
+const loadReader = () => readerP = readerP || import('./vendor/zxing-3.1.9/reader.mjs').then(async m => {
+  await m.prepareZXingModule({ overrides: { locateFile: f => new URL('vendor/zxing-3.1.9/' + f, location.href).href }, fireImmediately: true });
+  return m;
+}).catch(e => { readerP = null; throw e; });
+async function readCode(imageData) {
+  const m = await loadReader();
+  const res = await m.readBarcodes(imageData, { formats: ['EAN13', 'EAN8', 'UPCA', 'UPCE', 'Code128'], tryHarder: true, maxNumberOfSymbols: 1 });
+  const hit = res.find(x => x.isValid && x.text);
+  return hit ? normCode(hit.text, hit.format) : null;
+}
+let scanEnd = null; // cierra el escáner abierto (con el código leído o null)
+function scanCode() {
+  if (scanEnd) scanEnd(null);
+  return new Promise(done => {
+    const box = document.createElement('div'); box.className = 'scan';
+    box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Escanear código de barras');
+    box.innerHTML = '<video playsinline muted autoplay></video><div class="frame"></div>' +
+      '<div class="stop"><button class="circ" data-s="x" aria-label="Cerrar">' + I.close + '</button><h2>Escanear código</h2><button class="btn hide" data-s="luz" aria-pressed="false">Luz</button></div>' +
+      '<div class="sbot"><p role="status">Abriendo la cámara…</p><form class="withbtn fld" style="flex-direction:row"><input type="text" inputmode="numeric" maxlength="60" aria-label="Código escrito a mano" placeholder="O escribe los números"><button class="btn">Buscar</button></form><button class="btn" data-s="foto">' + I.img + 'Leer desde una foto</button></div>';
+    document.body.appendChild(box);
+    const video = box.querySelector('video'), msg = box.querySelector('p'), light = box.querySelector('[data-s=luz]'), input = box.querySelector('input');
+    const canvas = document.createElement('canvas'), g = canvas.getContext('2d', { willReadFrequently: true });
+    let stream = null, turn = 0, ended = false;
+    const stop = () => { turn++; if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; video.srcObject = null; light.classList.add('hide'); };
+    const end = code => {
+      if (ended) return;
+      ended = true; stop(); scanEnd = null; box.remove();
+      document.removeEventListener('visibilitychange', onVis);
+      $('fScan').onchange = $('fScan').oncancel = null;
+      done(code);
+    };
+    scanEnd = end;
+    async function start() {
+      stop(); const me = turn;
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('Sin cámara');
+        const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
+        if (me !== turn) { s.getTracks().forEach(t => t.stop()); return; }
+        stream = s; video.srcObject = s; await video.play();
+      } catch (e) {
+        console.error(e); if (me !== turn) return;
+        msg.textContent = e.name === 'NotAllowedError' ? 'Vitrina no tiene permiso para usar la cámara. Puedes leer el código desde una foto o escribirlo.' : 'No se pudo abrir la cámara. Puedes leer el código desde una foto o escribirlo.';
+        return;
+      }
+      const track = stream.getVideoTracks()[0], cap = track.getCapabilities ? track.getCapabilities() : {};
+      // De cerca, la cámara principal del iPhone no enfoca: con zoom 2x se lee desde más lejos.
+      if (cap.zoom && cap.zoom.max >= 2) track.applyConstraints({ advanced: [{ zoom: 2 }] }).catch(() => {});
+      if (cap.torch) { light.classList.remove('hide'); light.setAttribute('aria-pressed', 'false'); }
+      msg.textContent = 'Centra el código en el recuadro. Si se ve borroso, aleja un poco el móvil.';
+      try { await loadReader(); } catch (e) { console.error(e); if (me === turn) msg.textContent = 'No se pudo cargar el lector. Conéctate a internet una vez para descargarlo, o escribe el código.'; return; }
+      let prev = null;
+      while (me === turn) {
+        const vw = video.videoWidth, vh = video.videoHeight;
+        if (vw && video.readyState >= 2) {
+          // Solo se lee la zona del recuadro (con margen), traducida de la pantalla a la imagen de la cámara.
+          const f = box.querySelector('.frame').getBoundingClientRect(), W = video.clientWidth, H = video.clientHeight, k = Math.max(W / vw, H / vh);
+          const w = Math.min(vw, f.width * 1.15 / k), h = Math.min(vh, f.height * 1.5 / k);
+          const x = Math.max(0, Math.min(vw - w, vw / 2 + (f.left + f.width / 2 - W / 2) / k - w / 2)), y = Math.max(0, Math.min(vh - h, vh / 2 + (f.top + f.height / 2 - H / 2) / k - h / 2));
+          canvas.width = Math.round(w); canvas.height = Math.round(h);
+          g.drawImage(video, x, y, w, h, 0, 0, canvas.width, canvas.height);
+          let code = null;
+          try { code = await readCode(g.getImageData(0, 0, canvas.width, canvas.height)); } catch (e) { console.error(e); }
+          if (me !== turn) return;
+          // Dos lecturas iguales seguidas para evitar números equivocados.
+          if (code && code === prev) { if (navigator.vibrate) navigator.vibrate(60); end(code); return; }
+          if (code) prev = code;
+        }
+        await new Promise(ok => setTimeout(ok, 90));
+      }
+    }
+    const onVis = () => { if (document.hidden) stop(); else if (!stream) start(); };
+    document.addEventListener('visibilitychange', onVis);
+    box.querySelector('[data-s=x]').onclick = () => end(null);
+    light.onclick = async () => {
+      const on = light.getAttribute('aria-pressed') !== 'true';
+      try { await stream.getVideoTracks()[0].applyConstraints({ advanced: [{ torch: on }] }); light.setAttribute('aria-pressed', on); light.classList.toggle('pri', on); } catch (e) { toast('No se pudo encender la luz'); }
+    };
+    box.querySelector('form').onsubmit = e => {
+      e.preventDefault();
+      const c = normCode(input.value);
+      if (c.length < 4) { msg.textContent = 'Escribe todos los números que hay debajo de las barras.'; return; }
+      if (/^(\d{8}|\d{12,13})$/.test(c) && !eanOk(c)) { msg.textContent = 'Ese código no cuadra. Revisa los números.'; return; }
+      end(c);
+    };
+    box.querySelector('[data-s=foto]').onclick = () => { stop(); $('fScan').click(); };
+    $('fScan').oncancel = () => { if (!stream) start(); };
+    $('fScan').onchange = async e => {
+      const f = e.target.files && e.target.files[0]; e.target.value = '';
+      if (!f) return;
+      busy(true, 'Leyendo el código…');
+      let code = null, fail = false;
+      try {
+        const im = await loadImg(f);
+        // Primero a buen tamaño y, si no sale, reducida: las fotos con ruido se leen mejor así.
+        for (const max of [2400, 1200]) {
+          const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
+          canvas.width = Math.round(im.naturalWidth * k); canvas.height = Math.round(im.naturalHeight * k);
+          g.drawImage(im, 0, 0, canvas.width, canvas.height);
+          code = await readCode(g.getImageData(0, 0, canvas.width, canvas.height));
+          if (code) break;
+        }
+      } catch (err) { console.error(err); fail = true; }
+      busy(false);
+      if (ended) return;
+      if (code) end(code); else { toast(fail ? 'No se pudo leer esa foto' : 'No se ve ningún código en esa foto'); start(); }
+    };
+    start();
+  });
+}
+const hitRow = (i, colName) => '<button class="hit" data-h="' + esc(i.id) + '"><span class="im">' + (i.thumb ? '<img alt="" src="' + blobUrl('t' + i.id, i.thumb) + '">' : I.img) + '</span><span><b>' + esc(i.name || 'Sin nombre') + '</b><span>' + esc([colName, subOf(i)].filter(Boolean).join(' · ')) + '</span><span class="q">' + qtyText(qtyOf(i)) + '</span></span></button>';
+const colNames = async () => Object.fromEntries((await store.cols()).map(c => [c.id, c.name]));
+// Escanea y dice si ya lo tienes. c: colección desde la que se escanea (o null desde el inicio).
+async function scanAndLook(c) {
+  const code = await scanCode();
+  if (code) showCode(c, code);
+}
+async function showCode(c, code) {
+  const [hits, names] = await Promise.all([findByCode(code), colNames()]);
+  const own = hits.filter(i => qtyOf(i) > 0).length;
+  const title = !hits.length ? 'Código nuevo' : own ? 'Ya lo tienes' : 'Te falta';
+  const text = !hits.length ? 'Ningún objeto guardado lleva este código. Si ya lo tenías guardado sin código, pónselo y la próxima vez lo reconocerá.'
+    : hits.length > 1 ? 'Hay ' + hits.length + ' objetos con este código. Compara la foto para saber cuál es.'
+    : 'Otras ediciones pueden llevar el mismo código: compara la foto.';
+  openSheet('<div><h2>' + title + '</h2><p class="sub">' + esc(code) + '</p></div><p style="font-size:15px;color:var(--soft)">' + text + '</p>' +
+    (hits.length ? '<div class="menu">' + hits.map(i => hitRow(i, names[i.collectionId])).join('') + '</div>' : '') +
+    '<div class="menu"><button class="btn' + (hits.length ? '' : ' pri') + '" id="k1">' + I.plus + (hits.length ? 'Añadir otra edición' : 'Añadir objeto nuevo') + '</button>' +
+    '<button class="btn" id="k2">' + I.search + 'Ponérselo a uno guardado</button><button class="btn" id="k3">' + I.bars + 'Escanear otro</button><button class="btn" id="k4">Cerrar</button></div>', s => {
+    s.querySelectorAll('[data-h]').forEach(b => b.onclick = () => { closeSheet(); go('i-' + b.dataset.h); });
+    $('k1').onclick = () => itemForm(c, null, code);
+    $('k2').onclick = () => assignCode(c, code);
+    $('k3').onclick = () => { closeSheet(); scanAndLook(c); };
+    $('k4').onclick = closeSheet;
+  });
+}
+// Pone el código a un objeto que ya estaba guardado sin él.
+async function assignCode(c, code) {
+  const [all, names] = await Promise.all([store.allItems(), colNames()]);
+  const items = all.filter(i => !i.barcode).sort((a, b) => (c ? (b.collectionId === c.id) - (a.collectionId === c.id) : 0) || byNew(a, b));
+  openSheet('<h2>¿Cuál es?</h2><p class="sub">Objetos guardados sin código de barras</p><label class="search" style="flex:none">' + I.search + '<input id="aq" type="search" placeholder="Buscar por nombre…"></label><div class="menu" id="al"></div><button class="btn" id="ax" style="flex:none">Volver</button>', () => {
+    const draw = () => {
+      const q = $('aq').value.trim().toLowerCase(), list = items.filter(i => !q || [i.name, i.country, i.year, i.size].join(' ').toLowerCase().includes(q));
+      $('al').innerHTML = list.slice(0, 60).map(i => hitRow(i, names[i.collectionId])).join('') + (list.length > 60 ? '<p class="sub">Hay ' + (list.length - 60) + ' más: busca por nombre.</p>' : '') || '<p class="sub">No hay ninguno.</p>';
+      $('al').querySelectorAll('[data-h]').forEach(b => b.onclick = async () => {
+        const i = await store.item(b.dataset.h); if (!i) return;
+        i.barcode = code; i.updatedAt = now(); await store.putItem(i);
+        closeSheet(); toast('Código guardado'); go('i-' + i.id);
+      });
+    };
+    $('aq').oninput = draw; draw();
+    $('ax').onclick = () => showCode(c, code);
+  });
+}
+
 let pending = null; // foto elegida en el formulario abierto
 let fromEmpty = null; // colección vacía desde la que se pidió la foto
-async function itemForm(c, it) {
+async function itemForm(c, it, code) {
   const cols = (await store.cols()).sort((a, b) => a.updatedAt < b.updatedAt ? 1 : -1);
   if (!cols.length) return colForm();
   let colId = c ? c.id : cols[0].id;
@@ -780,21 +978,31 @@ async function itemForm(c, it) {
     '<label class="fld">Tamaño<input type="text" id="iz" maxlength="30" placeholder="250 ml" value="' + v('size') + '"></label>' +
     '<label class="fld">Estado físico<select id="ik"><option value="">Sin indicar</option>' + CONDS.map(k => '<option' + (it && it.condition === k ? ' selected' : '') + '>' + k + '</option>').join('') + '</select></label></div>' +
     '<label class="fld"><span>Precio pagado <em>(opcional)</em></span><input type="number" id="ip" inputmode="decimal" min="0" step="0.01" placeholder="0,00 €" value="' + v('price') + '"></label>' +
+    '<div class="fld"><label for="ib">Código de barras <em>(opcional)</em></label><div class="withbtn"><input type="text" id="ib" inputmode="numeric" maxlength="60" placeholder="Escanéalo o escríbelo" value="' + (it ? v('barcode') : esc(code || '')) + '"><button type="button" class="btn" id="ibs">' + I.bars + 'Escanear</button></div><em class="hide" id="ibh"></em></div>' +
     '<label class="fld">Notas<textarea id="io" maxlength="2000" placeholder="Dónde lo conseguiste, detalles, con quién cambiarlo…">' + v('notes') + '</textarea></label>' +
     '<p class="err hide" id="ierr">Añade al menos una foto o un nombre.</p></div>' +
     '<div class="ffoot"><button class="btn pri" id="is">' + (it ? 'Guardar cambios' : 'Guardar en la colección') + '</button></div>', s => {
     drawPhoto();
     bindStepper($('iq'), qty, q => { qty = q; $('iqt').textContent = qtyText(q); });
     s.querySelectorAll('[data-col]').forEach(b => b.onclick = () => { colId = b.dataset.col; s.querySelectorAll('[data-col]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+    // Avisa si otro objeto ya lleva ese código (puede ser otra edición, así que no se impide).
+    const sameCode = async () => {
+      const k = normCode($('ib').value), hits = k ? (await findByCode(k)).filter(x => !it || x.id !== it.id) : [];
+      if (!$('ibh')) return;
+      $('ibh').classList.toggle('hide', !hits.length);
+      $('ibh').textContent = hits.length ? 'También lo lleva: ' + hits.map(x => x.name || 'Sin nombre').join(', ') : '';
+    };
+    $('ib').onchange = sameCode; sameCode();
+    $('ibs').onclick = async () => { const k = await scanCode(); if (k && $('ib')) { $('ib').value = k; sameCode(); } };
     $('ix').onclick = closeSheet;
     $('is').onclick = async () => {
       const name = $('in').value.trim(), notes = $('io').value.trim();
       if (!name && !(pending && pending.photo)) { $('ierr').classList.remove('hide'); $('ierr').scrollIntoView({ block: 'center' }); return; }
       const yv = parseInt($('iy').value, 10), pv = parseFloat(String($('ip').value).replace(',', '.'));
-      const data = { name, notes, ...withQty(qty), year: isNaN(yv) ? null : yv, country: $('ic').value.trim(), size: $('iz').value.trim(), condition: $('ik').value, price: isNaN(pv) ? null : Math.round(pv * 100) / 100, photo: pending ? pending.photo : null, thumb: pending ? pending.thumb : null, cutout: !!(pending && pending.photo && pending.cut), orig: pending && pending.cut && pending.orig ? { photo: pending.orig.photo, thumb: pending.orig.thumb } : null, collectionId: colId, updatedAt: now() };
+      const data = { name, notes, barcode: normCode($('ib').value) || null, ...withQty(qty), year: isNaN(yv) ? null : yv, country: $('ic').value.trim(), size: $('iz').value.trim(), condition: $('ik').value, price: isNaN(pv) ? null : Math.round(pv * 100) / 100, photo: pending ? pending.photo : null, thumb: pending ? pending.thumb : null, cutout: !!(pending && pending.photo && pending.cut), orig: pending && pending.cut && pending.orig ? { photo: pending.orig.photo, thumb: pending.orig.thumb } : null, collectionId: colId, updatedAt: now() };
       busy(true);
       try {
-        const rec = it ? { ...it, ...data } : { id: uid(), barcode: null, createdAt: now(), ...data };
+        const rec = it ? { ...it, ...data } : { id: uid(), createdAt: now(), ...data };
         await store.putItem(rec);
         const col = cols.find(k => k.id === colId);
         if (col) await store.putCol({ ...col, updatedAt: now() });
