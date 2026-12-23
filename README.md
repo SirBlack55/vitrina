@@ -11,3 +11,7 @@ Las fotos pueden quitarse el fondo en el propio móvil con [@imgly/background-re
 ## Modelos 3D
 
 Los modelos .glb se ven y giran con [model-viewer](https://modelviewer.dev/) 4.4.0 de Google (Apache-2.0), guardado en `vendor/model-viewer.min.js`.
+
+## Códigos de barras
+
+El escáner usa [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) 3.1.9 (MIT), guardado en `vendor/zxing-3.1.9/`, porque Safari no trae lector propio. Se descarga con la app y funciona sin conexión. Las imágenes de la cámara no salen del móvil.
